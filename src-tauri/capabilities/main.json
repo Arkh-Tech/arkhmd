@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "Render Markdown, request the native file picker and confirm a validated web destination in the main window; no generic plugin IPC.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-render-example",
+    "allow-render-document",
+    "allow-open-document-dialog",
+    "allow-open-external-link"
+  ]
+}
