@@ -4,7 +4,67 @@
 
 Visualizador desktop de Markdown da Arkh-Tech. Somente leitura por definição, com suporte a elementos selecionados de HTML incorporado e sanitizado. Sem conta, banco de dados, servidor externo ou edição.
 
-**0.1.0 — Etapa 06.5 (sem release; Windows/macOS pendentes).** Visualizador Markdown nativo, somente leitura UTF-8 até 2 MiB, leitor sanitizado sem scripts, quatro temas, sumário e confirmação de links externos. Imagens raster locais e remotas HTTPS exigem autorizações separadas por abertura. Abertura por argumento e registro Linux opcional; sem IPC genérico de rede/disco. SVG e CSS arbitrário permanecem indisponíveis.
+**0.1.0 — Etapa 08.8 (sem release; Windows/macOS pendentes).** Visualizador Markdown nativo, somente leitura UTF-8 até 2 MiB, leitor sanitizado sem scripts, quatro temas, sumário e confirmação de links externos. Imagens raster locais e remotas HTTPS exigem autorizações separadas por abertura. Abertura por argumento e registro Linux opcional; sem IPC genérico de rede/disco. SVG e CSS arbitrário permanecem indisponíveis.
+
+## Atualizando para a Etapa 08.8
+
+Consolidação dos cinco testes stress release aprovados no Arch e das medições desktop, com roteiro integrado em `docs/QUALIFICATION.md`. Alterações exclusivamente documentais; homologação integral, auditoria de dependências e validação multiplataforma pendentes. Sem release ou mudanças de runtime.
+
+## Atualizando para a Etapa 08.7
+
+Gerador offline de documentos e testes dos limites existentes de arquivo, renderizador e sessão. Consulte `docs/STRESS.md` para os ensaios release explícitos e medições de memória em ciclos no desktop. Sem alterações no runtime de produção; homologação nativa pendente.
+
+## Atualizando para a Etapa 08.6
+
+Leituras nativas conferem metadados e tipos novamente. Filtros estruturais PNG, GIF e WebP recusam animações; imagens locais com múltiplos hardlinks no Unix são recusadas. Consentimento remoto, HTTPS e limites preservados, com verificações adicionais de endpoint e cabeçalhos. Consulte `docs/SECURITY.md` e `src-tauri/examples/resources-review.md`. Sem novas dependências ou permissões; homologação nativa pendente.
+
+## Atualizando para a Etapa 08.5
+
+Removido IPC legado `render_document` sem uso e sua permissão. Mantidos abertura nativa, renderizador e benchmark; estilos finitos retêm apenas a última declaração válida por propriedade. Consulte `docs/SECURITY.md` para inventário, fixture e roteiro de validação nativa. Sem novas dependências ou mudanças de CSP/sandbox. Homologação nativa pendente.
+
+## Atualizando para a Etapa 08.4
+
+O overlay confiável de cópia agrupa eventos de layout, mantém fallback de 150 ms para o WebKit sem scripts e acompanha movimento em uma sequência curta de frames. A verificação de alterações externas para sem documento ativo ou enquanto o documento pai estiver oculto. Sem mudanças nativas, dependências, permissões ou lockfiles. Consulte `docs/PERFORMANCE.md` para os resultados V51 e medições comparáveis de CPU V52. Homologação nativa pendente.
+
+## Atualizando para a Etapa 08.3
+
+Mutações da sessão não clonam mais o HTML ativo apenas para sinalizar sucesso. O comando inicial retorna somente aviso ou nulo; a lista de sessão existente entrega o conteúdo do leitor. Consulte `docs/PERFORMANCE.md` para o benchmark de sessão e amostragem de memória. Sem novas dependências ou permissões; homologação nativa pendente.
+
+## Atualizando para a Etapa 08.2
+
+O renderer Rust consome o vetor de eventos existente diretamente e reutiliza as regras constantes do Syntect. Fallback, sanitização e políticas de recursos permanecem intactos. Consulte `docs/PERFORMANCE.md` para a referência nativa V49 e comparação repetida V50. Resultados V50 registrados no guia de desempenho; homologação integral pendente.
+
+## Atualizando para a Etapa 08.1
+
+Diagnóstico de desenvolvimento opcional: benchmark Rust offline em release, documentos sintéticos, CPU/RSS/PSS da árvore de processos Linux e tempo de inicialização manual. Veja `docs/PERFORMANCE.md` para medições reproduzíveis com preferências isoladas. Sem alterações no funcionamento, dependências ou lockfiles. Linha de base nativa pendente.
+
+## Atualizando para a Etapa 07.8
+
+Falhas ao alterar a política de restauração da sessão mantêm erro próprio e permitem repetir a escolha, em vez de salvar apenas a posição. Checkpoints periódicos do frontend ficam pausados até confirmação; o fechamento nativo continua seguindo a política em disco. Consulte o roteiro integrado em `docs/VALIDATION.md`. Sem alteração de dependências ou formato de configuração.
+
+## Atualizando para a Etapa 07.7
+
+Ative Configurações > Documentos > Restaurar documentos ao iniciar para manter a ordem, seleção e posição aproximada dos documentos. Desativado por padrão, independente do histórico. Abertura explícita a frio tem precedência; documentos restaurados são revalidados, imagens ficam bloqueadas até recarga manual e arquivos indisponíveis são ignorados com aviso. Pesquisa e autorizações não são persistidas. Sem novas dependências; veja `docs/SETTINGS.md` e `docs/VALIDATION.md`.
+
+## Atualizando para a Etapa 07.6b
+
+O documento ativo é verificado por metadados aproximadamente a cada três segundos enquanto disponível. Recarregue pelo cabeçalho do leitor ou pelo aviso; Ignorar oculta o estado atual até ele mudar ou haver troca/recarga. A recarga usa o leitor nativo e solicita novamente consentimentos de recursos. Falha de leitura preserva o documento anterior. Pesquisa e posição aproximada são mantidas; ative a recarga automática em Configurações > Documentos (desativada por padrão). A recarga automática é offline e usa o modo manual se o novo conteúdo tiver imagens Markdown ou HTML incorporado. Consulte `docs/VALIDATION.md`. Sem dependências novas.
+
+## Atualizando para a Etapa 07.5
+
+A tela de boas-vindas apresenta até 20 documentos recentes. Configurações > Documentos permite desativar e limpar o histórico local; também é possível remover entradas individualmente sem excluir arquivos. A reabertura usa IDs opacos e o leitor nativo, com as autorizações existentes. Consulte `docs/SETTINGS.md` e `docs/VALIDATION.md`. Sem dependências novas.
+
+## Atualizando para a Etapa 07.4
+
+Linux: Configurações > Desempenho permite escolher os três perfis. Salvar explicitamente e reiniciar completamente. O ambiente atual e o perfil salvo aparecem separados; antes da primeira gravação, o registro desktop continua fornecendo o ambiente. O perfil salvo prevalece sobre essas variáveis e `system` explícito remove ambos os contornos. Para recuperação, fechar todas as instâncias e executar `ARKHMD_GRAPHICS_OVERRIDE=dmabuf ./src-tauri/target/release/arkhmd`. O override é temporário. Não é necessário registrar novamente após recompilar. Veja `docs/LINUX-GRAPHICS.md` para precedência e homologação. Windows/macOS sem controles ativos; sem dependências novas.
+
+## Atualizando para a Etapa 07.3
+
+Tema e zoom são restaurados pelo armazenamento Rust antes do primeiro documento. Modal, rodapé e atalhos nativos de zoom salvam alterações automaticamente por dois comandos de aplicação específicos. Aguarde a indicação de gravação concluída antes de fechar imediatamente após uma alteração; falhas mantêm a sessão utilizável. Sem alteração de dependências ou perfil gráfico. Consulte `docs/SETTINGS.md` e `docs/VALIDATION.md`.
+
+## Atualizando para a Etapa 07.1
+
+O armazenamento de preferências em Rust utiliza o diretório de configuração do aplicativo fornecido pelo Tauri e o arquivo versionado `settings.conf`. Valida tema e zoom, preserva arquivos inválidos ou de versões futuras e disponibiliza gravação explícita por arquivo temporário. A inicialização somente lê; a interface ainda não aplica ou salva preferências. Sem novas dependências, IPC, permissões ou mudanças no registro gráfico Linux. Consulte `docs/SETTINGS.md` e `docs/VALIDATION.md`. O hotfix 06.5.1 de sintaxe do teste Rust integra a base necessária.
 
 ## Atualizando para a Etapa 06.5
 
@@ -72,7 +132,7 @@ Aplique após 04.3.1b. Plugin oficial Single Instance autorizado, fixado em 2.5.
 
 ## Compatibilidade gráfica Linux (05.3c.1)
 
-No Linux, feche completamente o ArkhMD antes de trocar de perfil. Use `python3 scripts/linux_graphics.py --graphics-mode dmabuf` para iniciar o release local, ou `python3 scripts/register-linux.py --wayland-compat --graphics-mode dmabuf --update-graphics-mode` para atualizar registros locais reconhecidos (incluindo o alias KDE). Atualize o cache KDE com `kbuildsycoca6`. O perfil opcional `compositing` é uma alternativa; `system` retorna ao ambiente herdado original. Este hotfix não exige recompilação. Veja `docs/LINUX-GRAPHICS.md` para homologação e reversão. Esses contornos não corrigem a causa raiz no WebKitGTK.
+Os comandos antigos abaixo definem o ambiente herdado; o perfil salvo pela interface tem precedência desde a 07.4. No Linux, feche completamente o ArkhMD antes de trocar de perfil. Use `python3 scripts/linux_graphics.py --graphics-mode dmabuf` para iniciar o release local, ou `python3 scripts/register-linux.py --wayland-compat --graphics-mode dmabuf --update-graphics-mode` para atualizar registros locais reconhecidos (incluindo o alias KDE). Atualize o cache KDE com `kbuildsycoca6`. O perfil opcional `compositing` é uma alternativa; `system` retorna ao ambiente herdado original. Este hotfix não exige recompilação. Veja `docs/LINUX-GRAPHICS.md` para homologação e reversão. Esses contornos não corrigem a causa raiz no WebKitGTK.
 
 ## Compatibilidade do ícone no KDE (04.3.2a.1)
 

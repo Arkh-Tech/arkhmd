@@ -148,3 +148,54 @@ Somente `viewer.css` muda em runtime. A tabela continua sendo uma tabela nativa 
 ## Etapa 06.5 — Revisão integrada
 
 Apenas CSS muda em runtime: token de acento textual do leitor e texto do botão Copiar no Arkh Light, além da cor verde dos estilos HTML finitos em temas claros. O acento global e o pipeline Rust permanecem intactos. A fixture integrada e os testes de regressão exercitam composição de alertas, realce, tabelas, details, pesquisa e cópia; os testes Rust acrescentados usam o renderizador existente e não alteram a allowlist. A revisão não comprova segurança integral, limites de tempo do Syntect ou estabilidade nativa. Medir o custo da camada de cópia e revisar entradas adversariais na etapa 08; auditoria de licenças e distribuição nas etapas 09/10.
+
+## Etapa 07.1 — Preferências locais
+
+`settings.rs` é um módulo Rust sem dependências adicionais. No setup do processo principal, Tauri resolve seu diretório de configurações e registra `SettingsStore`. A leitura inicial é limitada e não escreve; qualquer erro é reportado por categoria sem caminhos ou conteúdo e não interrompe o aplicativo. O store disponibiliza `load` e `save` somente para Rust, não como comandos. O arquivo tem esquema versionado e valores finitos, sem caminhos de documentos ou consentimentos. A gravação é preparada para uso explícito futuro, serializada por store e baseada em arquivo temporário exclusivo seguido de rename. Não é uma garantia contra corridas entre processos ou falta de energia. Ver `docs/SETTINGS.md`. Nenhuma mudança em UI, CSP, sandbox, capability, perfis de registro ou lockfiles; a aplicação efetiva das preferências fica para 07.3 após a interface 07.2.
+
+## Etapa 07.2 — Interface de configurações
+
+`settings-ui.ts` implementa somente apresentação na janela confiável. A seleção de tema passa pela mesma função usada pela barra inferior; o controlador de zoom expõe leitura e ajuste finito, mantendo escala do leitor e progresso aproximado. A interface usa controles HTML nativos e CSS com prévias estáticas das quatro paletas. Modais tornam o fundo inert, protegem ações do leitor e adiam sincronização de documentos nativos até fechamento, sem alterar o menu Rust. Não há acesso ao store ou novo IPC nesta etapa. O arquivo `settings.conf`, CSP, sandbox, capabilities, perfis de registro e lockfiles ficam intactos.
+
+## Etapa 07.3 — Integração persistente
+
+`settings_commands.rs` expõe apenas `get_settings()` e `save_settings(theme, zoom)` na capability main; parâmetros finitos e validados no Rust, sem paths. O I/O continua em `SettingsStore` e roda em worker bloqueante, não na thread da interface. O setup registra o store sem leitura duplicada. O coordenador confiável `preferences.ts` valida a resposta, restaura tema/zoom antes do primeiro documento sem gravação, serializa IPC de escrita, retém o último snapshot desejado e reporta sucesso somente quando confirmado. Erro de leitura desabilita persistência até reinício; erro de escrita permite retry sem perder a preferência visual. Não bloquear encerramento: aguardar confirmação antes de fechar. Não há storage no iframe/WebView, nova biblioteca, comando de disco genérico ou mudanças nos perfis gráficos.
+
+## Etapa 07.4 — Perfil gráfico Linux
+
+`main.rs` prepara o ambiente antes de executar o núcleo Tauri apenas em Linux. O perfil finito salvo em `graphics.conf` é lido com limite de tamanho e validado; `ARKHMD_GRAPHICS_OVERRIDE` finito tem precedência para recuperação, seguido do perfil salvo, depois ambiente herdado. Quando necessário, `CommandExt::exec` reexecuta o caminho absoluto do próprio binário com argv, cwd e PID preservados e marcador de PID para impedir repetição. Não altera o ambiente global do processo em execução nem executa shell; falha de reexec preserva o ambiente original. `SettingsStore` reutiliza o mutex e a validação de disco; a UI salva somente o perfil escolhido, nunca caminhos. IPC `get_graphics`/`save_graphics` específicos e sem reinício programático. Ver `docs/LINUX-GRAPHICS.md`; comportamento em pacotes e WebKitGTK ainda depende de homologação.
+
+## Etapa 07.5 — Histórico local
+
+`RecentStore` em Rust carrega metadados de `recent.conf` e registra apenas aberturas nativas bem-sucedidas. Mutex e gravação por substituição preservam a última lista confirmada. `open_recent` resolve ID em Rust sob a guarda serializada de abertura e reutiliza `open_in_session`; não recebe caminho. Cinco comandos específicos (listar, abrir, remover, limpar, ativar/desativar) não dão acesso genérico ao disco. O pai confiável mostra nome/pasta como texto, fora do iframe; histórico não participa da pesquisa/cópia. Não restaura automaticamente documentos ou autorizações.
+
+## Etapa 07.6a — Alterações externas e recarga manual
+
+O estado Rust guarda um fingerprint de metadados por snapshot nativo. `check_document_change(id)` resolve apenas o ID ativo e consulta metadados em worker, sem ler Markdown ou recursos; o frontend confiável agenda uma consulta por vez, a cada três segundos, e descarta respostas antigas. `reload_document(id)` reutiliza a guarda e o leitor nativo, incluindo todas as autorizações de imagens, verifica identidade e metadados antes/depois e substitui somente o snapshot ativo se couber no orçamento. Não adiciona histórico, não altera o arquivo original. A detecção é heurística e não garante consistência contra corridas locais ou metadados de baixa resolução. O pai confiável recria o leitor isolado, preserva pesquisa e posição aproximada, e atualiza sumário; details retornam ao estado do novo documento. Recarga automática fica para 07.6b.
+
+
+## Etapa 07.6b — Recarga automática opt-in
+
+`settings/reload.rs` armazena a preferência finita em arquivo separado. `auto_reload_commands.rs` expõe somente consulta, gravação booleana e recarga automática por ID ativo. O worker Rust verifica a preferência persistida, guarda de sessão, identidade e metadados, lê o Markdown limitado e recusa eventos de imagem ou HTML bruto do parser. A recarga automática usa o renderer sanitizado sem recursos (`None, None`), sem consentimentos ou rede, e mantém o orçamento da sessão. `reload-preference.ts` apresenta a escolha confirmada; `reload.ts` agenda apenas uma tentativa por transição para changed e mantém aviso manual se recusada/falhar. Reutiliza recarga/estado de leitura da 07.6a; sem foco programático no botão após recarga automática. A detecção continua heurística.
+
+## Etapa 07.7 — Sessão persistente
+
+`settings/reading_session.rs` usa SettingsStore e o arquivo fixo session.conf. `session.rs` é autoridade dos caminhos, ordem, ativo e posições associadas a IDs vivos; `reading_session_commands.rs` valida a lista inteira de IDs/progressos antes de salvar. A apresentação confiável usa `session-restore.ts` para serialização de IPC e progresso proporcional; estados de pesquisa/details continuam exclusivamente em memória. O fluxo inicial sem argumento restaura os documentos em worker, sob a guarda nativa, revalidando arquivos e executando o renderer sem escopos de recursos. Nenhuma abertura de URL, diálogo de consentimento ou registro de recente nessa via; recarga manual preserva as autorizações existentes. Abertura explícita tem precedência. Capabilities ampliadas apenas pelos três comandos de sessão específicos. O fechamento normal faz uma última tentativa de gravar o estado Rust, sem esperar nova medição DOM nem impedir saída; I/O final é síncrono e pode atrasar o fechamento. Não relaxar CSP ou sandbox. Preservar limites de sessão e auditoria futura de desempenho.
+
+## Etapa 07.8 — Revisão integrada
+
+O coordenador confiável `session-restore.ts` distingue falha de política de falha de posição. Mantém a última escolha confirmada e o valor solicitado pendente de retry explícito, suspendendo checkpoints periódicos até a confirmação da política. Nenhum novo IPC, formato, Rust ou permissão. O fechamento Rust continua usando a política persistida; erro de transporte pode deixar disco desconhecido. O roteiro integrado de homologação está em `docs/VALIDATION.md`.
+
+
+## Etapa 08.3 — Propriedade do snapshot e inicialização
+
+As descrições históricas de retorno de HTML em 04.3.1/05.3a são substituídas: `Documents::insert` recebe o payload owned e retorna sucesso sem clone; `select` muda o índice e devolve bool. A cópia owned de `snapshot()` permanece na fronteira do IPC, mantendo formato da lista de documentos e dos retornos de seleção/recarga/fechamento. `render_example` continua sem argumentos, mas agora devolve apenas aviso opcional. `list_documents` fornece o HTML inicial depois de carregar a sessão e as posições; a página de boas-vindas é renderizada nessa resposta, não antes. A recuperação não cria snapshots intermediários e não lê imagens. Os limites lógicos, identificadores, permissões e persistência permanecem. Não há garantia de RSS menor após liberar entradas; a WebView, o alocador e respostas em trânsito podem reter memória.
+
+## Etapa 08.5 — Revisão da superfície de segurança (V53)
+
+As descrições históricas de `render_document` nas etapas 04.x não se aplicam mais ao runtime: removido o comando legado e sua permissão; abertura exclusivamente pelos fluxos nativos já existentes. O helper pathless é somente de teste/benchmark. CSS finito passa a reter no máximo uma declaração válida por propriedade (última válida), mantendo a apresentação anterior. CSP, sandbox, hooks de navegação e consentimentos permanecem inalterados. Inventário atualizado dos 24 comandos, fronteiras e pendências em `docs/SECURITY.md`.
+
+
+## Etapa 08.6 — Proteção adicional de recursos (V54)
+
+`file_guard.rs` compartilha verificação de tipo e metadados entre leituras de documento, imagens e configurações. O escopo de imagens locais mantém a contenção e rejeita múltiplos hardlinks Unix. Filtros raster comuns locais/remotos percorrem estruturas PNG, GIF e WebP e recusam animação; JPEG mantém o filtro de dimensões. A política remota rejeita também home.arpa, portas DNS divergentes e cabeçalhos ambíguos. Sem mudanças de IPC, CSP, sandbox, formato de preferências ou frontend. Limitações de corridas, decodificação e rede em docs/SECURITY.md.

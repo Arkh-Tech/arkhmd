@@ -1,5 +1,5 @@
-//! Validate document text and bound rendering. The legacy IPC is pathless;
-//! only native file selection can supply a local image scope.
+//! Validate document text and bound rendering. Only native opening flows
+//! can supply a local image scope.
 
 pub(crate) const MAX_DOCUMENT_BYTES: usize = 2 * 1024 * 1024;
 const MAX_RENDERED_BYTES: usize = 16 * 1024 * 1024;
@@ -26,6 +26,7 @@ pub(crate) fn validate(name: &str, markdown: &str) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(test)]
 fn render_selected(name: &str, markdown: &str) -> Result<(String, Vec<String>), String> {
     render_selected_with_resources(name, markdown, None, None)
 }
@@ -43,14 +44,6 @@ pub(crate) fn render_selected_with_resources(
         return Err("O conteúdo formatado excede o limite de 16 MiB.".into());
     }
     Ok((html, urls))
-}
-
-#[tauri::command]
-pub async fn render_document(
-    name: String,
-    markdown: String,
-) -> Result<(String, Vec<String>), String> {
-    render_selected(&name, &markdown)
 }
 
 #[cfg(test)]
@@ -87,3 +80,9 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod performance;
+
+#[cfg(test)]
+mod stress;

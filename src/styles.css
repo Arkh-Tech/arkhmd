@@ -164,3 +164,119 @@ body[data-load-state="error"] .statusbar .dot { background: var(--muted); }
 .code-copy-layer .arkhmd-code-copy:hover { background: var(--hover); border-color: var(--accent); }
 .code-copy-layer .arkhmd-code-copy:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 .code-copy-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Settings are trusted application chrome, not reader HTML. */
+.settings-card { width: min(100%, 720px); padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.settings-header { flex: none; position: relative; padding: 20px 52px 16px 22px; border-bottom: 1px solid var(--border); }
+.settings-kicker { margin: 0; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .12em; }
+.settings-header h2 { margin: 3px 0; font-size: 23px; line-height: 1.2; }
+.settings-header p:not(.settings-kicker) { margin: 0; color: var(--muted); }
+.settings-body { display: grid; grid-template-columns: 160px minmax(0, 1fr); min-height: 0; overflow: auto; }
+.settings-nav { display: flex; flex-direction: column; gap: 5px; padding: 14px 10px; border-right: 1px solid var(--border); background: var(--bg); }
+.settings-nav button { justify-content: flex-start; background: transparent; border-color: transparent; min-width: 0; font-size: 13px; }
+.settings-nav button[aria-pressed="true"] { background: var(--hover); border-color: var(--accent); font-weight: 650; }
+.settings-content { padding: 18px 22px 22px; min-width: 0; min-height: 300px; }
+.settings-content h3 { margin: 0 0 4px; font-size: 17px; }
+.settings-content p { margin: 0 0 16px; color: var(--muted); }
+.settings-theme-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.settings-theme-fieldset legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.settings-theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.settings-theme-option { display: block; cursor: pointer; border: 1px solid var(--border); padding: 7px; border-radius: 9px; background: var(--bg); }
+.settings-theme-option:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.settings-theme-option:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.settings-theme-preview { display: grid; grid-template-columns: 28% 1fr; gap: 7px; height: 68px; padding: 7px; border-radius: 5px; background: var(--preview-bg); border: 1px solid var(--preview-border); }
+[data-preview-theme="arkh-dark"] { --preview-bg: #101010; --preview-surface: #181818; --preview-accent: #22c55e; --preview-border: #303030; --preview-text: #a3a3a3; }
+[data-preview-theme="arkh-light"] { --preview-bg: #fff; --preview-surface: #f5f5f5; --preview-accent: #15803d; --preview-border: #dedede; --preview-text: #525252; }
+[data-preview-theme="charm-dark"] { --preview-bg: #19151b; --preview-surface: #251e28; --preview-accent: #d99ab9; --preview-border: #3c2f40; --preview-text: #c0afbe; }
+[data-preview-theme="charm-light"] { --preview-bg: #fff9fa; --preview-surface: #f3e8ef; --preview-accent: #82445f; --preview-border: #d6c2ce; --preview-text: #67545f; }
+.preview-sidebar { background: var(--preview-surface); border: 1px solid var(--preview-border); border-radius: 3px; border-top: 3px solid var(--preview-accent); }
+.preview-reader { display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+.preview-reader i { display: block; height: 3px; width: 86%; background: var(--preview-text); opacity: .65; border-radius: 2px; }
+.preview-reader i:first-child { width: 62%; height: 6px; background: var(--preview-accent); opacity: 1; }
+.preview-reader i:last-child { width: 48%; }
+.settings-theme-label { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--text); font-size: 12px; }
+.settings-theme-label input { margin: 0; accent-color: var(--accent); }
+.settings-zoom-header, .settings-zoom-labels { display: flex; justify-content: space-between; gap: 8px; }
+.settings-zoom-header { font-weight: 600; }
+#settings-zoom { width: 100%; margin: 12px 0 4px; accent-color: var(--accent); }
+#settings-zoom:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.settings-zoom-labels { color: var(--muted); font-size: 12px; }
+.settings-reading-preview { margin: 16px 0; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); overflow-wrap: anywhere; }
+.settings-reading-preview p { margin: 6px 0; }
+.settings-reading-preview code { font-size: .9em; }
+.settings-reading-preview[data-preview-zoom="80"] { font-size: 12.8px; }
+.settings-reading-preview[data-preview-zoom="90"] { font-size: 14.4px; }
+.settings-reading-preview[data-preview-zoom="100"] { font-size: 16.0px; }
+.settings-reading-preview[data-preview-zoom="110"] { font-size: 17.6px; }
+.settings-reading-preview[data-preview-zoom="120"] { font-size: 19.2px; }
+.settings-reading-preview[data-preview-zoom="130"] { font-size: 20.8px; }
+.settings-reading-preview[data-preview-zoom="140"] { font-size: 22.4px; }
+.settings-reading-preview[data-preview-zoom="150"] { font-size: 24.0px; }
+.settings-reading-preview[data-preview-zoom="160"] { font-size: 25.6px; }
+.settings-facts { margin: 12px 0 0; }
+.settings-facts div { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.settings-facts dt { color: var(--muted); }
+.settings-facts dd { margin: 0; text-align: right; }
+.settings-planned { padding-inline-start: 20px; color: var(--text); }
+.settings-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 22px; border-top: 1px solid var(--border); flex: none; }
+.settings-footer p { margin: 0; color: var(--muted); font-size: 12px; }
+.settings-footer .modal-primary-action { width: auto; min-width: 96px; margin: 0; }
+@media (max-width: 600px) {
+  #settings-modal { padding: 12px; }
+  .settings-card { padding: 0; max-height: calc(100vh - 24px); }
+  .settings-body { grid-template-columns: minmax(0, 1fr); }
+  .settings-nav { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--border); padding: 8px; gap: 3px; }
+  .settings-nav button { min-height: 32px; padding: 4px 8px; }
+  .settings-content { min-height: 0; padding: 14px; }
+  .settings-header { padding: 14px 48px 12px 14px; }
+  .settings-footer { padding: 10px 14px; }
+}
+@media (max-width: 350px) { .settings-theme-grid { grid-template-columns: 1fr; } .settings-footer { flex-wrap: wrap; } }
+
+/* Preferences feedback belongs to the trusted parent, not the document. */
+#preferences-footer-status { flex: none; font-size: 10px; }
+#preferences-footer-status:not(:empty) { border-inline-start: 1px solid var(--border); padding-inline-start: 6px; }
+#preferences-retry { margin-top: 6px; font-size: 12px; padding: 4px 8px; }
+
+/* Restart-only Linux graphics preferences in the trusted settings dialog. */
+.graphics-facts { margin-bottom: 14px; }
+.graphics-facts dd { overflow-wrap: anywhere; }
+.graphics-options { border: 0; margin: 0 0 12px; padding: 0; min-width: 0; }
+.graphics-options legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+.graphics-option { display: flex; align-items: flex-start; gap: 9px; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 7px; background: var(--bg); }
+.graphics-option:has(input:checked) { border-color: var(--accent); }
+.graphics-option:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.graphics-option input { margin: 3px 0 0; accent-color: var(--accent); }
+.graphics-option span { min-width: 0; }
+.graphics-option strong, .graphics-option small { display: block; }
+.graphics-option small { color: var(--muted); margin-top: 3px; }
+.graphics-options:disabled { opacity: .65; }
+#graphics-status { margin: 10px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+
+/* Recent files are trusted parent controls, never inserted into Markdown. */
+#recent-panel { flex: none; max-height: 42%; overflow: auto; padding: 12px clamp(12px, 4vw, 42px); border-bottom: 1px solid var(--border); background: var(--bg); }
+.recent-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.recent-heading h2 { font-size: 15px; margin: 0; }
+.recent-heading button, #settings-recent-clear { min-height: 30px; font-size: 12px; }
+#recent-status, #settings-recent-status { margin: 6px 0; font-size: 12px; color: var(--muted); }
+#recent-list { list-style: none; padding: 3px; margin: 0; display: grid; gap: 5px; }
+.recent-row { display: flex; gap: 4px; align-items: stretch; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; min-width: 0; }
+.recent-row button { border: 0; background: transparent; }
+.recent-open { flex: 1; min-width: 0; display: block; text-align: start; padding: 6px 10px; }
+.recent-open strong, .recent-open small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-open strong { font-size: 13px; }
+.recent-open small { color: var(--muted); font-size: 11px; }
+.recent-remove { flex: none; align-self: center; color: var(--muted); min-width: 32px; padding: 4px 8px; }
+.recent-row button:focus-visible { outline-offset: -2px; }
+.recent-option { display: flex; align-items: center; gap: 8px; }
+.recent-option input { accent-color: var(--accent); }
+
+/* External change notice belongs to the trusted parent, not Markdown. */
+.reader-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.reload-banner { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 14px 0; padding: 8px 12px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-inline-start: 3px solid var(--accent); border-radius: 6px; }
+.reload-banner p { flex: 1 1 180px; margin: 0; font-size: 12px; overflow-wrap: anywhere; }
+.reload-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; }
+.reload-actions button { min-height: 30px; font-size: 12px; }
+
+#auto-reload-status { font-size: 12px; overflow-wrap: anywhere; }
+#settings-documents h4 { margin: 18px 0 8px; font-size: 14px; }

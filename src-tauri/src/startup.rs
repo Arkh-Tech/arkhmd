@@ -5,8 +5,6 @@ use tauri::{AppHandle, Manager};
 use crate::drop_file;
 
 type LaunchRequest = Result<Option<PathBuf>, String>;
-type RenderedDocument = (String, Vec<String>);
-pub(crate) type InitialDocument = (Option<String>, RenderedDocument, Option<String>);
 
 pub(crate) struct Startup(Mutex<Option<LaunchRequest>>);
 
@@ -15,12 +13,11 @@ impl Startup {
         Self(Mutex::new(Some(parse_args(std::env::args_os().skip(1)))))
     }
 
-    fn take(&self) -> LaunchRequest {
-        self.0
-            .lock()
-            .map_err(|_| "Estado de inicialização indisponível.".to_owned())?
-            .take()
-            .unwrap_or(Ok(None))
+    fn take(&self) -> Option<LaunchRequest> {
+        match self.0.lock() {
+            Ok(mut request) => request.take(),
+            Err(_) => Some(Err("Estado de inicialização indisponível.".into())),
+        }
     }
 }
 
@@ -204,25 +201,33 @@ pub(crate) fn finish_initial(app: &AppHandle) {
     }
 }
 
-fn welcome(error: Option<String>) -> InitialDocument {
-    (
-        None,
-        crate::renderer::render(include_str!("../examples/welcome.md")),
-        error,
-    )
-}
-
-// The existing pathless IPC consumes the OS argument once. Return data directly
-// rather than emitting an event before the frontend has finished loading.
-pub(crate) async fn initial_document(app: AppHandle) -> InitialDocument {
+// Consume the startup request once and return only a warning, if any.
+// list_documents supplies the initial HTML and catalog after initialization.
+pub(crate) async fn initial_document(app: AppHandle) -> Option<String> {
     let request = app.state::<Startup>().take();
     let path = match request {
-        Ok(Some(path)) => path,
-        Ok(None) => return welcome(None),
-        Err(error) => return welcome(Some(error)),
+        Some(Ok(Some(path))) => path,
+        None => return None,
+        Some(Err(error)) => return Some(error),
+        Some(Ok(None)) => {
+            let Some(window) = app.get_webview_window("main") else {
+                return Some("Janela principal indisponível.".into());
+            };
+            return match tauri::async_runtime::spawn_blocking(move || {
+                drop_file::restore_saved_session(&window)
+            })
+            .await
+            {
+                Ok(Ok(skipped)) => (skipped > 0).then(|| {
+                    format!("{skipped} documento(s) da sessão não puderam ser restaurados.")
+                }),
+                Ok(Err(error)) => Some(error),
+                Err(_) => Some("Falha ao restaurar a sessão.".into()),
+            };
+        }
     };
     let Some(window) = app.get_webview_window("main") else {
-        return welcome(Some("Janela principal indisponível.".into()));
+        return Some("Janela principal indisponível.".into());
     };
     let result = tauri::async_runtime::spawn_blocking(move || {
         // Keep relative paths relative to the launching process, not the app assets.
@@ -232,9 +237,9 @@ pub(crate) async fn initial_document(app: AppHandle) -> InitialDocument {
     })
     .await;
     match result {
-        Ok(Ok((name, rendered))) => (Some(name), rendered, None),
-        Ok(Err(error)) => welcome(Some(error)),
-        Err(_) => welcome(Some("Falha ao processar o documento inicial.".into())),
+        Ok(Ok(())) => None,
+        Ok(Err(error)) => Some(error),
+        Err(_) => Some("Falha ao processar o documento inicial.".into()),
     }
 }
 
@@ -347,7 +352,10 @@ mod tests {
     #[test]
     fn launch_request_is_consumed_only_once() {
         let state = Startup(Mutex::new(Some(parse(&["manual.md"]))));
-        assert_eq!(state.take().unwrap(), Some(PathBuf::from("manual.md")));
-        assert_eq!(state.take().unwrap(), None);
+        assert_eq!(
+            state.take().unwrap().unwrap(),
+            Some(PathBuf::from("manual.md"))
+        );
+        assert!(state.take().is_none());
     }
 }

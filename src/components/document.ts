@@ -119,30 +119,21 @@ export function readRenderedDocument(result: unknown): RenderedDocument {
   return [result[0], result[1]];
 }
 
-export type InitialDocument = [name: string | null, rendered: RenderedDocument, error: string | null];
-
-export function readInitialDocument(result: unknown): InitialDocument {
-  if (!Array.isArray(result) || result.length !== 3 ||
-      (result[0] !== null && typeof result[0] !== 'string') ||
-      (result[2] !== null && typeof result[2] !== 'string')) {
+// Startup returns only a warning. The actual reader payload comes from
+// list_documents, after restoring the native session and visual positions.
+export function readInitialDocument(result: unknown): string | null {
+  if (result !== null && typeof result !== 'string') {
     throw new Error('Resposta inválida do documento inicial');
   }
-  return [result[0], readRenderedDocument(result[1]), result[2]];
+  return result;
 }
 
-export async function renderInitialDocument(): Promise<InitialDocument> {
+export async function renderInitialDocument(): Promise<string | null> {
   // Local build copies the official pinned ES module; no global Tauri API.
   const apiPath = '../vendor/tauri/core.js';
   const { invoke } = await import(apiPath) as { invoke: (command: string) => Promise<unknown> };
   const result = await invoke('render_example');
   return readInitialDocument(result);
-}
-
-export async function renderDocument(name: string, markdown: string): Promise<RenderedDocument> {
-  const apiPath = '../vendor/tauri/core.js';
-  const { invoke } = await import(apiPath) as { invoke: (command: string, args: { name: string; markdown: string }) => Promise<unknown> };
-  const result = await invoke('render_document', { name, markdown });
-  return readRenderedDocument(result);
 }
 
 export async function openNativeDialog(): Promise<void> {

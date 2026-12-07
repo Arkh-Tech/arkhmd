@@ -8,7 +8,7 @@ const css = read('src/viewer.css');
 
 test('syntax coloring is pinned, bounded and sanitized before presentation', () => {
   assert.match(read('src-tauri/Cargo.toml'), /syntect = \{ version = "=5\.3\.0", default-features = false, features = \["default-syntaxes", "regex-fancy"\] \}/);
-  assert.match(renderer, /html::push_html\(&mut output, highlight::color_blocks\(events\).into_iter\(\)\);\s*security::sanitize\(&output, images, remote\)/);
+  assert.match(renderer, /html::push_html\(\s*&mut output,\s*highlight::color_blocks\(events\)\s*,?\s*\);\s*security::sanitize\(\s*&output,\s*images,\s*remote\s*,?\s*\)/);
   assert.match(security, /"class" if tag == "span" && super::highlight::allowed_class\(value\)/);
   assert.match(read('src/viewer.html'), /script-src 'none'/);
 });

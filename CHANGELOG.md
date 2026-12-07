@@ -1,5 +1,73 @@
 # Changelog
 
+## 0.1.0 — Stage 08.8 / Unreleased
+
+- Record the five successful native release stress tests and two V55 desktop samples. Consolidate qualification evidence, remaining security risks, and release gates. Documentation only; no runtime, dependency, permission, or version changes. Full native qualification and dependency audit remain pending.
+
+## 0.1.0 — Stage 08.7 / Unreleased
+
+- Add offline stress fixtures, native read boundary tests and opt-in rendering/session stress tests, including repeated logical-budget recovery. Document desktop failure recovery and repeated PSS/CPU measurements. No production runtime, dependency or permission changes; native qualification pending.
+
+## 0.1.0 — Stage 08.6 / Unreleased
+
+- Recheck native file metadata around opening, reject Windows reparse points and Unix multi-link local images. Bound PNG/GIF/WebP structure and reject animations, strengthen remote endpoint and header validation. Add offline fixture and regression tests. No dependency, permission, CSP or configuration format changes; native qualification pending.
+
+## 0.1.0 — Stage 08.5 / Unreleased
+
+- Remove unused legacy Markdown IPC and its permission; retain internal renderer and benchmark. Bound retained finite CSS declarations to one per property. Add security fixture, regression tests, command inventory and native validation plan. Record V52 desktop measurements. No dependency, CSP or sandbox changes; runtime security qualification pending.
+
+## 0.1.0 — Stage 08.4 / Unreleased
+
+- Replace the continuous copy-overlay animation loop with coalesced event updates, a 150 ms scriptless-reader fallback and short motion tracking. Avoid redundant CSSOM writes, stop scheduling while hidden and clean up on replacement. Stop external file checks without an active document or when hidden. Record V51 benchmarks; native CPU/memory qualification pending. No security, Rust or dependency changes.
+
+## 0.1.0 — Stage 08.3 / Unreleased
+
+- Move session payloads on insertion and return only selection success for native openings. Send only a nullable startup warning from the existing initial command; use the existing session snapshot to deliver HTML once during ordinary startup. Preserve limits, consent, resource isolation and the snapshot wire format. Add session-only diagnostics and record V50 benchmark results. Native validation pending.
+
+## 0.1.0 — Stage 08.2 / Unreleased
+
+- Consume Markdown events without a second full event vector, preserve original events on highlighting fallback, and cache only fixed Syntect scope rules. Keep all rendering limits and sanitization unchanged. Record native V49 baseline and add two Rust regression tests; V50 benchmark and native validation pending.
+
+## 0.1.0 — Stage 08.1 / Unreleased
+
+- Add an explicit ignored release-mode Rust renderer benchmark, synthetic fixtures, Linux process-tree RSS/PSS/CPU sampling and manual startup timing. Document reproducible baseline scenarios and limitations. No production behavior, dependencies, permissions or lockfile changes. Native measurements pending.
+
+## 0.1.0 — Stage 07.8 / Unreleased
+
+- Distinguish failed session-policy changes from position checkpoint failures. Retry the requested policy, including opt-in, and pause periodic frontend checkpoints until the policy change is confirmed. Preserve the last confirmed choice; the native close path still follows the on-disk policy. Add regression tests and integrated native qualification checklist. No Rust, IPC, configuration format, dependencies or lockfile changes. Native qualification pending.
+
+## 0.1.0 — Stage 07.7 / Unreleased
+
+- Add opt-in local native reading session checkpoints and startup restoration. Preserve order, active selection and proportional scroll; skip unavailable files with a warning and render without image scopes. Separate session privacy from recent history, save only paths and bounded positions, add three narrow IPC commands. Native qualification pending.
+
+## 0.1.0 — Stage 07.6b / Unreleased
+
+- Add opt-in automatic reload of the active changed Markdown document, persisted in `reload.conf`. Automatic updates are offline and conservatively require manual reload for Markdown images or raw HTML. No repeated attempts after refusal/error for the same detected state. Manual consent and session limits remain intact; native qualification pending.
+
+## 0.1.0 — Stage 07.6a / Unreleased
+
+- Track metadata for native open documents, poll only the active document while available, show a trusted change/missing-file notice and reload explicitly by active ID. Reuse validation and resource consent, keep session identity and budget, restore search and approximate reading position. Automatic reload is deferred to 07.6b; no new dependencies. Native qualification pending.
+
+## 0.1.0 — Stage 07.5 / Unreleased
+
+- Add a bounded local recent-document history in Rust, a trusted welcome panel, reopen by opaque ID, individual removal, clear and persistent opt-out. Preserve native file validation, resource consent, settings, graphics and lockfiles. Five narrow history commands, no new dependencies. Native qualification pending.
+
+## 0.1.0 — Stage 07.4 / Unreleased
+
+- Owner confirmed 07.3 on Arch Linux. Add Linux graphics preferences to Settings > Performance, with explicit save, separate versioned profile, current environment vs saved mode, restart notice and recovery override. Rust applies the selected environment before Tauri via bounded self-exec only when required. Preserve existing desktop registration, theme/zoom, reader isolation and lockfiles. Two finite graphics IPC commands; no new dependencies. Native startup qualification pending.
+
+## 0.1.0 — Stage 07.3 / Unreleased
+
+- Owner confirmed 07.2. Restore and save finite theme/zoom preferences via two narrow Rust IPC commands, serialize writes and coalesce pending changes, report read/write failures and permit retry of writes. Preserve reader isolation, both lockfiles and Linux graphics profiles. Native persistence qualification pending.
+
+## 0.1.0 — Stage 07.2 / Unreleased
+
+- Add a trusted-parent settings dialog with five categories, four theme previews, and a reader zoom slider/reset. Reuse existing session-only presentation controllers and footer state, manage modal focus and defer native document synchronization while a modal is open. No persistence, IPC, Rust changes, dependency changes or graphics profile changes. Owner confirmed 07.1 compilation; native UI qualification pending.
+
+## 0.1.0 — Stage 07.1 / Unreleased
+
+- Add a Rust-only versioned local preferences store for finite theme and zoom values, with bounded reads, typed validation, non-destructive handling of invalid/future schemas and temporary-file replacement. Register the store at Tauri setup; no UI persistence or IPC yet. Preserve lockfiles and graphics profiles. Include the 06.5.1 raw-string syntax hotfix in the required base; native qualification pending.
+
 ## 0.1.0 — Stage 06.5 / Unreleased
 
 - Owner confirmed 06.4 on Arch Linux. Improve reader green text and Arkh Light link, list, disclosure and copy-button contrast without changing global theme colors. Add a combined Markdown review fixture, contrast and security configuration checks, and Rust renderer regression tests. Preserve runtime logic, dependencies, lockfiles, permissions and reader isolation. Native validation and full security/performance audit remain pending.

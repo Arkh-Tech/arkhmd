@@ -19,7 +19,7 @@ test('native integration keeps distribution disabled and reader IPC narrow', () 
   assert.equal(config.identifier, 'br.com.arkhtech.arkhmd');
   assert.equal(config.bundle.active, false);
   assert.deepEqual(JSON.parse(read('src-tauri/capabilities/main.json')).permissions,
-    ['allow-render-example', 'allow-render-document', 'allow-open-document-dialog', 'allow-open-external-link', 'allow-search-document', 'allow-list-documents', 'allow-select-document', 'allow-close-document']);
+    ['allow-render-example', 'allow-open-document-dialog', 'allow-open-external-link', 'allow-search-document', 'allow-list-documents', 'allow-select-document', 'allow-close-document', 'allow-get-settings', 'allow-save-settings', 'allow-get-graphics', 'allow-save-graphics', 'allow-get-recent', 'allow-open-recent', 'allow-remove-recent', 'allow-clear-recent', 'allow-set-recent-enabled', 'allow-check-document-change', 'allow-reload-document', 'allow-get-auto-reload', 'allow-set-auto-reload', 'allow-auto-reload-document', 'allow-get-session-restore', 'allow-set-session-restore', 'allow-checkpoint-session']);
 });
 
 test('future bundle associations are limited to the supported Markdown extensions', () => {

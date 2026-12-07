@@ -30,10 +30,12 @@ test('language metadata adds only a trusted header and does not change the code 
   code.getAttribute = name => name === 'class' ? 'language-Rust' : null;
   const reader = {
     getElementById: () => ({ querySelectorAll: () => [code] }),
-    createElement: element,
+    createElement: element, addEventListener() {}, removeEventListener() {},
   };
   const surface = element('surface');
-  const host = { createElement: element, defaultView: { requestAnimationFrame: () => 1, cancelAnimationFrame() {} } };
+  const host = { createElement: element, addEventListener() {}, removeEventListener() {},
+    defaultView: { requestAnimationFrame: () => 1, cancelAnimationFrame() {}, setInterval: () => 2, clearInterval() {},
+      addEventListener() {}, removeEventListener() {} } };
   const dispose = installCodeCopy({ contentDocument: reader, parentElement: surface }, host, () => true);
   const [header, block] = pre.wrapper.children;
   assert.equal(block, pre);

@@ -1,11 +1,18 @@
+import { createRestoreUI, readingProgress, restoreProgress, type Position } from './components/session-restore.js';
+import { createReloadPreferenceUI } from './components/reload-preference.js';
+import { createReloadUI, requestReload, requestAutoReload } from './components/reload.js';
+import { createRecentUI, recentInvoke } from './components/recent.js';
+import { createGraphicsUI } from './components/graphics.js';
+import { createPreferences, nativePreferences, type PreferenceStatus } from './components/preferences.js';
+import { createSettingsUI } from './components/settings-ui.js';
 import { applyTheme } from './components/themes.js';
 import { openExternalLink, openNativeDialog, renderInitialDocument, showDocument, type RenderedDocument } from './components/document.js';
-import { createDocumentsPanel, requestSession, type SessionSnapshot } from './components/documents.js';
+import { createDocumentsPanel, readSessionSnapshot, requestSession, type SessionSnapshot } from './components/documents.js';
 import { watchExternalLinks } from './components/external-links.js';
 import { createSearch } from './components/search.js';
 import { createZoom } from './components/zoom.js';
 import { installCodeCopy } from './components/code-copy.js';
-import { createReadingViews, restoreDetails, restorePosition, type ReadingView } from './components/reading-state.js';
+import { captureReading, createReadingViews, restoreDetails, restorePosition, type ReadingView } from './components/reading-state.js';
 
 const root = document.documentElement;
 const theme = document.querySelector<HTMLSelectElement>('#theme');
@@ -18,10 +25,18 @@ let frame: HTMLIFrameElement | undefined;
 let outline: ReturnType<typeof showDocument> | undefined;
 theme.value = 'arkh-dark';
 applyTheme(root, theme.value);
-theme.addEventListener('change', () => {
-  if (!applyTheme(root, theme.value)) theme.value = root.dataset.theme ?? 'arkh-dark';
-  if (frame?.contentDocument) applyTheme(frame.contentDocument.documentElement, theme.value);
+function setTheme(value: string): void {
+  if (!applyTheme(root, value)) {
+    theme!.value = root.dataset.theme ?? 'arkh-dark';
+    return;
+  }
+  theme!.value = value;
+  if (frame?.contentDocument) applyTheme(frame.contentDocument.documentElement, value);
   outline?.refresh();
+  preferences.update(value, zoom.getValue());
+}
+theme.addEventListener('change', () => {
+  setTheme(theme.value);
 });
 
 function setSidebarVisible(visible: boolean): void {
@@ -61,6 +76,8 @@ const openButton = document.querySelector<HTMLButtonElement>('#open-document')!;
 const nameLabel = document.querySelector<HTMLElement>('#document-name')!;
 const metaLabel = document.querySelector<HTMLElement>('#document-meta')!;
 const errorBox = document.querySelector<HTMLElement>('#document-error')!;
+const settingsButton = document.querySelector<HTMLButtonElement>('#open-settings')!;
+const settingsModal = document.querySelector<HTMLElement>('#settings-modal')!;
 const aboutButton = document.querySelector<HTMLButtonElement>('#open-about')!;
 const aboutModal = document.querySelector<HTMLElement>('#about-modal')!;
 const aboutClose = document.querySelector<HTMLButtonElement>('#close-about')!;
@@ -77,15 +94,72 @@ let disposeCodeCopy: (() => void) | undefined;
 let previousFocus: HTMLElement | null = null;
 const modalBackground = Array.from(document.querySelectorAll<HTMLElement>('.toolbar, .workspace, .statusbar'));
 const modalControls = [aboutCloseIcon, aboutSite, aboutClose];
-const search = createSearch(() => aboutModal.hidden && !busy, () => outline?.refresh());
-const zoom = createZoom(() => aboutModal.hidden && !busy, () => outline?.refresh());
+const modalOpen = () => !aboutModal.hidden || !settingsModal.hidden;
+const search = createSearch(() => !modalOpen() && !busy, () => outline?.refresh());
+const zoom = createZoom(() => !modalOpen() && !busy, () => outline?.refresh(),
+  () => preferences.update(root.dataset.theme ?? 'arkh-dark', zoom.getValue()));
+const preferenceStatus = document.querySelector<HTMLElement>('#preferences-status')!;
+const preferenceFooter = document.querySelector<HTMLElement>('#preferences-footer-status')!;
+const preferenceRetry = document.querySelector<HTMLButtonElement>('#preferences-retry')!;
+const preferenceMessages: Record<PreferenceStatus, string> = {
+  loading: 'Carregando preferências…',
+  ready: 'Alterações serão salvas automaticamente.',
+  saving: 'Salvando preferências…',
+  saved: 'Preferências salvas.',
+  'load-error': 'Preferências indisponíveis. Alterações apenas nesta sessão; reinicie após corrigir o arquivo.',
+  'save-error': 'Não foi possível salvar. Alterações válidas nesta sessão; tente novamente.',
+};
+const preferences = createPreferences(nativePreferences, value => {
+  setTheme(value.theme);
+  zoom.setValue(value.zoom);
+}, state => {
+  preferenceStatus.textContent = preferenceMessages[state];
+  preferenceFooter.textContent = state === 'load-error' || state === 'save-error' ? 'Preferências não salvas' :
+    state === 'saving' ? 'Salvando…' : state === 'saved' ? 'Preferências salvas' : '';
+  preferenceFooter.title = preferenceMessages[state];
+  if (state !== 'save-error' && document.activeElement === preferenceRetry) {
+    document.querySelector<HTMLButtonElement>('#close-settings')?.focus({ preventScroll: true });
+  }
+  preferenceRetry.hidden = state !== 'save-error';
+});
+preferenceRetry.addEventListener('click', preferences.retry);
+createSettingsUI({
+  theme: () => root.dataset.theme ?? 'arkh-dark',
+  setTheme,
+  zoom: zoom.getValue,
+  setZoom: zoom.setValue,
+  canOpen: () => !modalOpen() && !busy && !openingLink,
+  onClose: drainNativeEvents,
+});
+void createGraphicsUI().initialize();
+const recent = createRecentUI(id => void openRecent(id), () => !busy && !openingLink && !modalOpen());
 const readingViews = createReadingViews();
+let liveIds: number[] = [];
+const restoredPositions = new Map<number, number>();
+const sessionRestore = createRestoreUI(() => ({
+  active: activeId,
+  positions: liveIds.map((id): Position => {
+    if (id === activeId && frame?.contentDocument?.scrollingElement) {
+      const scroll = frame.contentDocument.scrollingElement;
+      return [id, readingProgress(scroll.scrollTop, scroll.scrollHeight - scroll.clientHeight)];
+    }
+    const saved = readingViews.get(id);
+    return [id, saved ? readingProgress(saved.top, saved.extent) : restoredPositions.get(id) ?? 0];
+  }),
+}));
+window.setInterval(() => {
+  if (!busy && !modalOpen() && !openingLink && !document.hidden) void sessionRestore.checkpoint();
+}, 2000);
+
+const reloadUI = createReloadUI(id => void reloadActive(id), () => !busy && !openingLink && !modalOpen(),
+  undefined, id => void reloadActive(id, true));
+void createReloadPreferenceUI(reloadUI.setAutomatic).initialize();
 const documents = createDocumentsPanel(nav, count,
   (id, heading, expand) => void changeSession('select_document', id, heading, expand),
   id => void changeSession('close_document', id));
 
 function openAboutModal(): void {
-  if (!aboutModal.hidden) return;
+  if (modalOpen()) return;
   previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   aboutModal.hidden = false;
   for (const element of modalBackground) element.inert = true;
@@ -97,6 +171,7 @@ function closeAboutModal(): void {
   for (const element of modalBackground) element.inert = false;
   previousFocus?.focus({ preventScroll: true });
   previousFocus = null;
+  drainNativeEvents();
 }
 
 aboutButton.addEventListener('click', openAboutModal);
@@ -127,7 +202,7 @@ aboutSite.addEventListener('click', () => {
 
 
 async function requestExternalLink(url: string, source: HTMLIFrameElement): Promise<void> {
-  if (busy || openingLink || frame !== source) return;
+  if (busy || openingLink || modalOpen() || frame !== source) return;
   openingLink = true;
   try {
     const opened = await openExternalLink(url);
@@ -142,9 +217,15 @@ async function requestExternalLink(url: string, source: HTMLIFrameElement): Prom
 function setBusy(value: boolean): void {
   busy = value;
   openButton.disabled = value;
+  settingsButton.disabled = value;
   nav.inert = value;
+  recent.setBusy(value);
+  reloadUI.setBusy(value);
   viewer.setAttribute('aria-busy', String(value));
-  if (!value) drainNativeEvents();
+  if (!value) {
+    drainNativeEvents();
+    if (!busy && !modalOpen()) void sessionRestore.checkpoint();
+  }
 }
 
 function showError(error: unknown): void {
@@ -223,22 +304,36 @@ async function displayDocument([html, urls]: RenderedDocument, name: string, emb
     () => { status.textContent = 'Navegação de links limitada · endereços disponíveis no documento'; },
   );
   disposeCodeCopy = installCodeCopy(child, document,
-    () => frame === child && !busy && aboutModal.hidden);
+    () => frame === child && !busy && !modalOpen());
   zoom.attach(child);
   search.attach(child.contentDocument!, saved?.search);
   status.textContent = 'Documento renderizado · UTF-8';
 }
 
-async function applySession(snapshot: SessionSnapshot, expand?: boolean): Promise<void> {
+async function applySession(snapshot: SessionSnapshot, expand?: boolean, reload = false): Promise<void> {
   const switched = !frame || activeId !== snapshot.active;
-  const saved = switched ? readingViews.get(snapshot.active) : undefined;
-  if (switched) {
+  // A changed document may have a different sequence of disclosure elements.
+  // Preserve search and offset, but do not apply old details indices to new content.
+  const current = reload && !switched && frame?.contentDocument
+    ? captureReading(frame.contentDocument, search.snapshot()) : undefined;
+  const saved = current ? {...current, details: []} : switched ? readingViews.get(snapshot.active) : undefined;
+  if (switched || reload) {
     await displayDocument(snapshot.rendered, snapshot.name, snapshot.active === null, saved);
     activeId = snapshot.active;
   }
+  reloadUI.setActive(snapshot.active, reload);
   documents.update(snapshot, activeOutline, expand);
-  readingViews.retain(snapshot.entries.map(([id]) => id));
+  recent.setWelcome(snapshot.active === null);
+  void recent.refresh();
+  liveIds = snapshot.entries.map(([id]) => id);
+  readingViews.retain(liveIds);
+  for (const id of restoredPositions.keys()) if (!liveIds.includes(id)) restoredPositions.delete(id);
   if (saved && frame?.contentDocument) restorePosition(frame.contentDocument, saved);
+  else if (switched && snapshot.active !== null && frame?.contentDocument) {
+    const progress = restoredPositions.get(snapshot.active);
+    if (progress !== undefined) restoreProgress(frame.contentDocument, progress);
+  }
+  if (snapshot.active !== null) restoredPositions.delete(snapshot.active);
   clearError();
   document.body.dataset.loadState = 'ready';
   outline?.refresh();
@@ -256,9 +351,45 @@ async function syncNativeDocuments(): Promise<void> {
   }
 }
 
+async function reloadActive(id: number, automatic = false): Promise<void> {
+  if (busy || openingLink || modalOpen() || activeId !== id) return;
+  setBusy(true);
+  try {
+    const snapshot = automatic ? await requestAutoReload(id) : await requestReload(id);
+    if (snapshot === null) {
+      reloadUI.manualRequired();
+      return;
+    }
+    if (snapshot.active !== id) throw new Error('Documento ativo mudou durante a recarga.');
+    await applySession(snapshot, undefined, true);
+    status.textContent = automatic ? 'Documento atualizado automaticamente · UTF-8' : 'Documento recarregado · UTF-8';
+  } catch (error) {
+    if (automatic) reloadUI.manualRequired();
+    else showError(error);
+    status.textContent = 'Falha na recarga · leitura anterior preservada';
+  } finally {
+    setBusy(false);
+    if (!automatic && !busy) reloadUI.focus();
+  }
+}
+
+async function openRecent(id: number): Promise<void> {
+  if (busy || openingLink || modalOpen()) return;
+  setBusy(true);
+  try {
+    const snapshot = readSessionSnapshot(await recentInvoke('open_recent', {id}));
+    await applySession(snapshot);
+  } catch (error) {
+    showError(error);
+  } finally {
+    setBusy(false);
+    if (!busy) openButton.focus({preventScroll: true});
+  }
+}
+
 async function changeSession(command: 'select_document' | 'close_document', id: number,
   heading?: number, expand?: boolean): Promise<void> {
-  if (busy || openingLink || !aboutModal.hidden) return;
+  if (busy || openingLink || modalOpen()) return;
   setBusy(true);
   let focusId: number | null = activeId;
   let focusHeading: number | undefined;
@@ -282,12 +413,12 @@ async function changeSession(command: 'select_document' | 'close_document', id: 
 }
 
 openButton.addEventListener('click', () => {
-  if (!busy) void openNativeDialog().catch(showError);
+  if (!busy && !modalOpen()) void openNativeDialog().catch(showError);
 });
 bindReaderEvents(document);
 
 function drainNativeEvents(): void {
-  if (busy) return;
+  if (busy || modalOpen()) return;
   if (pendingNativeDocument) {
     pendingNativeDocument = false;
     void syncNativeDocuments();
@@ -316,20 +447,25 @@ window.addEventListener('arkhmd-native-drop', (event) => {
 
 async function loadInitialDocument(): Promise<void> {
   setBusy(true);
+  theme!.disabled = true;
   let phase = 'Comunicação com o motor Markdown';
   try {
-    const [, , startupError] = await renderInitialDocument();
+    await preferences.initialize();
+    theme!.disabled = false;
+    const startupError = await renderInitialDocument();
     phase = 'Área de leitura';
+    for (const [id, progress] of await sessionRestore.initialize()) restoredPositions.set(id, progress);
     await applySession(await requestSession('list_documents'));
     if (startupError) {
       showError(startupError);
-      status.textContent = 'Falha na abertura inicial · boas-vindas';
+      status.textContent = activeId === null ? 'Falha na abertura inicial · boas-vindas' : 'Sessão parcialmente recuperada · confira o aviso';
     }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     showError(`${phase}: ${detail}`);
     console.error(`ArkhMD: ${phase}`, error);
   } finally {
+    theme!.disabled = false;
     setBusy(false);
     if (document.activeElement === document.body) openButton.focus({ preventScroll: true });
   }

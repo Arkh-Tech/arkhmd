@@ -57,12 +57,14 @@ export function installCodeCopy(frame: HTMLIFrameElement, host: Document, isActi
   layer.append(live);
   const controls: { slot: HTMLElement; button: HTMLButtonElement; dispose: () => void }[] = [];
   let disposed = false;
-  let animation = 0;
+  let animation: number | undefined;
+  let fallback: number | undefined;
   let lastGeometry = '';
-  let lastScan = -Infinity;
+  let movingUntil = 0;
+  let dirty = true;
 
   function current(): boolean {
-    return !disposed && isActive() && frame.isConnected && frame.contentDocument === reader;
+    return !disposed && !host.hidden && isActive() && frame.isConnected && frame.contentDocument === reader;
   }
 
   // Only show controls fully inside the reader and not clipped by a nested
@@ -145,6 +147,7 @@ export function installCodeCopy(frame: HTMLIFrameElement, host: Document, isActi
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? scrolling.clientHeight : 1;
       event.preventDefault();
       scrolling.scrollBy(event.deltaX * unit, event.deltaY * unit);
+      schedule();
     }
     button.addEventListener('click', click);
     button.addEventListener('wheel', wheel, { passive: false });
@@ -157,42 +160,89 @@ export function installCodeCopy(frame: HTMLIFrameElement, host: Document, isActi
   if (!controls.length) return () => {};
   surface.append(layer);
 
+  // Coalesce delivered events, and keep a bounded fallback for scriptless
+  // WebKit frames that do not reliably deliver scroll/toggle/load callbacks.
+  // Only follow changing geometry at frame rate; a static reader sleeps.
+  function requestFrame(): void {
+    if (!disposed && !host.hidden && animation === undefined) {
+      animation = view!.requestAnimationFrame(sync);
+    }
+  }
+  function schedule(): void {
+    dirty = true;
+    requestFrame();
+  }
   function sync(now: number): void {
-    if (disposed) return;
-    animation = view!.requestAnimationFrame(sync);
+    animation = undefined;
     if (!current()) {
       layer.hidden = true;
       lastGeometry = '';
+      movingUntil = 0;
       return;
     }
-    layer.hidden = false;
+    if (layer.hidden) layer.hidden = false;
     const origin = frame.getBoundingClientRect();
     const bounds = layer.getBoundingClientRect();
     const scrolling = reader!.scrollingElement;
     const geometry = [origin.left, origin.top, origin.width, origin.height, bounds.left, bounds.top,
       scrolling?.scrollTop, scrolling?.scrollLeft, scrolling?.scrollHeight, scrolling?.scrollWidth,
       reader!.documentElement.clientWidth, reader!.documentElement.clientHeight].join(':');
-    // Scroll/resize is handled on the next parent frame, even when the reader
-    // does not deliver scroll events. Periodic checks cover nested layout changes.
-    if (geometry === lastGeometry && now - lastScan < 150) return;
+    const changed = geometry !== lastGeometry;
+    if (changed && lastGeometry) movingUntil = now + 180;
     lastGeometry = geometry;
-    lastScan = now;
-    const positions = controls.map(({ slot }) => visibleSlot(slot));
-    controls.forEach(({ button }, index) => {
-      const rect = positions[index];
-      button.hidden = !rect;
-      if (!rect) return;
-      // CSSOM uses only measured numeric geometry in the trusted parent.
-      button.style.left = `${origin.left + frame.clientLeft + rect.left - bounds.left}px`;
-      button.style.top = `${origin.top + frame.clientTop + rect.top - bounds.top}px`;
-      button.style.width = `${rect.width}px`;
-      button.style.height = `${rect.height}px`;
-    });
+    if (dirty || changed) {
+      dirty = false;
+      // Read every slot before updating any of the parent controls.
+      const positions = controls.map(({ slot }) => visibleSlot(slot));
+      controls.forEach(({ button }, index) => {
+        const rect = positions[index];
+        if (button.hidden !== !rect) button.hidden = !rect;
+        if (!rect) return;
+        // CSSOM uses only measured numeric geometry in the trusted parent.
+        const left = `${origin.left + frame.clientLeft + rect.left - bounds.left}px`;
+        const top = `${origin.top + frame.clientTop + rect.top - bounds.top}px`;
+        const width = `${rect.width}px`;
+        const height = `${rect.height}px`;
+        if (button.style.left !== left) button.style.left = left;
+        if (button.style.top !== top) button.style.top = top;
+        if (button.style.width !== width) button.style.width = width;
+        if (button.style.height !== height) button.style.height = height;
+      });
+    }
+    if (now < movingUntil) requestFrame();
   }
-  animation = view.requestAnimationFrame(sync);
+  function stopScheduling(): void {
+    if (animation !== undefined) view!.cancelAnimationFrame(animation);
+    if (fallback !== undefined) view!.clearInterval(fallback);
+    animation = fallback = undefined;
+    movingUntil = 0;
+    lastGeometry = '';
+  }
+  function visibilityChanged(): void {
+    if (disposed) return;
+    if (host.hidden) {
+      stopScheduling();
+      layer.hidden = true;
+    } else {
+      if (fallback === undefined) fallback = view!.setInterval(schedule, 150);
+      schedule();
+    }
+  }
+  // These events are optimizations, not a prerequisite for correctness.
+  reader.addEventListener('scroll', schedule, true);
+  reader.addEventListener('toggle', schedule, true);
+  reader.addEventListener('load', schedule, true);
+  view.addEventListener('resize', schedule);
+  host.addEventListener('visibilitychange', visibilityChanged);
+  visibilityChanged();
   return () => {
     disposed = true;
-    view.cancelAnimationFrame(animation);
+    stopScheduling();
+    reader.removeEventListener('scroll', schedule, true);
+    reader.removeEventListener('toggle', schedule, true);
+    reader.removeEventListener('load', schedule, true);
+    view.removeEventListener('resize', schedule);
+    host.removeEventListener('visibilitychange', visibilityChanged);
     for (const control of controls) control.dispose();
     layer.remove();
   };

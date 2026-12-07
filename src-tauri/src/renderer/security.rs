@@ -7,7 +7,9 @@ use std::sync::{Arc, Mutex};
 /// Only literal, finite CSS tokens are accepted. No CSS parser, URLs, custom
 /// properties, escape sequences, functions, positioning or arbitrary colors.
 fn safe_style(value: &str) -> Option<String> {
-    let mut declarations = Vec::new();
+    // At most five distinct properties. Last valid value wins, matching
+    // the trusted reader’s existing presentation-class conversion.
+    let mut declarations: Vec<(String, String)> = Vec::new();
     for declaration in value.split(';') {
         let Some((property, value)) = declaration.split_once(':') else {
             continue;
@@ -23,10 +25,20 @@ fn safe_style(value: &str) -> Option<String> {
             _ => false,
         };
         if allowed {
-            declarations.push(format!("{property}:{value}"));
+            if let Some(index) = declarations.iter().position(|(key, _)| key == &property) {
+                declarations[index].1 = value;
+            } else {
+                declarations.push((property, value));
+            }
         }
     }
-    (!declarations.is_empty()).then(|| declarations.join(";"))
+    (!declarations.is_empty()).then(|| {
+        declarations
+            .into_iter()
+            .map(|(property, value)| format!("{property}:{value}"))
+            .collect::<Vec<_>>()
+            .join(";")
+    })
 }
 
 pub(super) fn sanitize(
@@ -180,6 +192,18 @@ mod tests {
     use super::safe_style;
 
     #[test]
+    fn repeated_style_properties_have_bounded_output_and_last_safe_value() {
+        let mut input = "color:red;text-align:left;".repeat(10_000);
+        input.push_str("color:green;text-align:right;color:var(--x);font-weight:bold;font-style:italic;text-decoration:underline");
+        assert_eq!(
+            safe_style(&input).as_deref(),
+            Some(
+                "color:green;text-align:right;font-weight:bold;font-style:italic;text-decoration:underline"
+            )
+        );
+    }
+
+    #[test]
     fn rejects_css_functions_and_escapes() {
         assert_eq!(safe_style("color:var(--x);background:url(x)"), None);
         assert_eq!(safe_style(r"color:gr\65 en;position:fixed"), None);
@@ -259,5 +283,52 @@ mod rendering_review_tests {
             assert!(!html.contains(denied), "found {denied}: {html}");
         }
         assert!(urls.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod security_review_tests {
+    use super::super::render;
+
+    #[test]
+    fn review_fixture_keeps_only_inert_markup_and_scoped_destinations() {
+        let (html, urls) = render(include_str!("../../examples/security-review.md"));
+        for expected in [
+            "<strong>formatação segura</strong>",
+            "style=\"color:green;text-align:right\"",
+            "id=\"arkhmd-anchor-markdown-content\"",
+            "href=\"#arkhmd-anchor-arkhmd-external-1\"",
+            "href=\"#arkhmd-external-1\"",
+            "<summary>Detalhes seguros</summary>",
+            "&lt;script&gt;literal no código&lt;/script&gt;",
+        ] {
+            assert!(html.contains(expected), "missing {expected}: {html}");
+        }
+        for denied in [
+            "<script",
+            "<style",
+            "<iframe",
+            "<form",
+            "<input",
+            "<svg",
+            "<math",
+            "<template",
+            "<link",
+            "<meta",
+            "<base",
+            "onclick=",
+            "target=",
+            "ping=",
+            "class=\"arkhmd-code-copy\"",
+            "id=\"markdown-content\"",
+            "position:fixed",
+            "background:url",
+            "href=\"javascript:",
+            "href=\"https:",
+            "src=\"",
+        ] {
+            assert!(!html.contains(denied), "found {denied}: {html}");
+        }
+        assert_eq!(urls, vec!["https://example.invalid/confirmed?a=1&b=2"]);
     }
 }

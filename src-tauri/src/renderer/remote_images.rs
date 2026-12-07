@@ -117,6 +117,7 @@ fn image_url(source: &str) -> Option<Url> {
         || url.port_or_known_default() != Some(443)
         || !domain.contains('.')
         || domain.ends_with('.')
+        || domain == "home.arpa"
         || url.path().to_ascii_lowercase().ends_with(".svg")
         || url.path().to_ascii_lowercase().ends_with(".svgz")
         || [
@@ -161,6 +162,9 @@ fn public_ipv4(ip: Ipv4Addr) -> bool {
 fn checked_addresses(addresses: impl IntoIterator<Item = SocketAddr>) -> Option<Vec<SocketAddr>> {
     let mut safe = Vec::new();
     for address in addresses {
+        if address.port() != 443 {
+            return None;
+        }
         match address.ip() {
             IpAddr::V4(ip) if public_ipv4(ip) => safe.push(address),
             IpAddr::V4(_) => return None,
@@ -264,6 +268,21 @@ fn download(
     {
         return None;
     }
+    if response
+        .headers()
+        .get_all(header::CONTENT_ENCODING)
+        .iter()
+        .count()
+        > 1
+        || response
+            .headers()
+            .get_all(header::CONTENT_TYPE)
+            .iter()
+            .count()
+            != 1
+    {
+        return None;
+    }
     if let Some(encoding) = response.headers().get(header::CONTENT_ENCODING)
         && !encoding.to_str().ok()?.eq_ignore_ascii_case("identity")
     {
@@ -308,6 +327,7 @@ mod tests {
             "http://example.com/a.png",
             "https://localhost/a.png",
             "https://host.local/a.png",
+            "https://home.arpa/a.png",
             "https://127.0.0.1/a.png",
             "https://2130706433/a.png",
             "https://[::1]/a.png",
@@ -347,6 +367,7 @@ mod tests {
         let private: SocketAddr = "10.0.0.1:443".parse().unwrap();
         assert_eq!(checked_addresses([public]), Some(vec![public]));
         assert!(checked_addresses([public, private]).is_none());
+        assert!(checked_addresses(["8.8.8.8:80".parse().unwrap()]).is_none());
         assert!(checked_addresses(["[::ffff:127.0.0.1]:443".parse().unwrap()]).is_none());
     }
 

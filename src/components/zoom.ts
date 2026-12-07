@@ -10,7 +10,7 @@ export function nextZoom(value: number, action: Action): number {
   return Math.min(MAX, Math.max(MIN, value + (action === 'in' ? STEP : -STEP)));
 }
 
-export function createZoom(canChange: () => boolean, refresh: () => void) {
+export function createZoom(canChange: () => boolean, refresh: () => void, changed: () => void = () => {}) {
   const out = document.querySelector<HTMLButtonElement>('#zoom-out')!;
   const reset = document.querySelector<HTMLButtonElement>('#zoom-reset')!;
   const increase = document.querySelector<HTMLButtonElement>('#zoom-in')!;
@@ -38,21 +38,27 @@ export function createZoom(canChange: () => boolean, refresh: () => void) {
     updateControls();
     refresh();
   }
-  function apply(action: Action): void {
-    if (!canChange()) return;
+  function setValue(next: number): boolean {
+    if (!Number.isInteger(next) || next < MIN || next > MAX || (next - MIN) % STEP !== 0) return false;
     syncReader();
-    if (!reader) return;
-    const next = nextZoom(value, action);
-    if (next === value) return;
-    const scrolling = reader.scrollingElement;
+    if (next === value) return true;
+    const scrolling = reader?.scrollingElement;
     const extent = scrolling ? scrolling.scrollHeight - scrolling.clientHeight : 0;
     const progress = scrolling && extent > 0 ? Math.min(1, Math.max(0, scrolling.scrollTop / extent)) : 0;
     value = next;
-    reader.documentElement.setAttribute('data-reader-zoom', String(value));
+    reader?.documentElement.setAttribute('data-reader-zoom', String(value));
     // Preserve approximate vertical progress after text reflows, not a pixel offset.
     if (scrolling) scrolling.scrollTop = progress * Math.max(0, scrolling.scrollHeight - scrolling.clientHeight);
     updateControls();
     refresh();
+    changed();
+    return true;
+  }
+  function apply(action: Action): void {
+    if (!canChange()) return;
+    syncReader();
+    if (!reader) return;
+    setValue(nextZoom(value, action));
   }
   out.addEventListener('click', () => apply('out'));
   reset.addEventListener('click', () => apply('reset'));
@@ -64,6 +70,8 @@ export function createZoom(canChange: () => boolean, refresh: () => void) {
   window.addEventListener('arkhmd-zoom-reset', () => apply('reset'));
   updateControls();
   return {
+    getValue: () => value,
+    setValue,
     attach(nextFrame: HTMLIFrameElement): void {
       frame?.removeEventListener('load', syncReader);
       frame = nextFrame;

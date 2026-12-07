@@ -4,7 +4,67 @@
 
 A desktop Markdown viewer by Arkh-Tech. Read-only by design, with support for selected embedded, sanitized HTML. No account, database, backend server, or editing features.
 
-**0.1.0 — Stage 06.5 (unreleased; Windows/macOS validation pending).** Native Markdown viewer, read-only UTF-8 up to 2 MiB, scriptless sanitized reader, four themes, outline and confirmed external links. Local and remote HTTPS raster images require separate one-time consent. Process argument opening and optional Linux registration; no generic network/filesystem IPC. SVG and arbitrary CSS remain unsupported.
+**0.1.0 — Stage 08.8 (unreleased; Windows/macOS validation pending).** Native Markdown viewer, read-only UTF-8 up to 2 MiB, scriptless sanitized reader, four themes, outline and confirmed external links. Local and remote HTTPS raster images require separate one-time consent. Process argument opening and optional Linux registration; no generic network/filesystem IPC. SVG and arbitrary CSS remain unsupported.
+
+## Updating to Stage 08.8
+
+Consolidate the five successful native release stress tests and desktop measurements, with an integrated qualification and release-readiness checklist in `docs/QUALIFICATION.md`. Documentation only; full native qualification, dependency audit and cross-platform validation remain pending. No release or runtime changes.
+
+## Updating to Stage 08.7
+
+Generate offline stress fixtures and exercise existing file, renderer and session limits. See `docs/STRESS.md` for the opt-in release tests and repeated desktop memory measurements. No production runtime changes; native qualification pending.
+
+## Updating to Stage 08.6
+
+Native file reads recheck metadata and reject unsafe file types. PNG, GIF and WebP structural prefilters reject animation; Unix local images with multiple hard links are refused. Remote image consent, HTTPS pinning and limits remain, with stricter endpoint/header checks. See `docs/SECURITY.md` and `src-tauri/examples/resources-review.md`. No new dependencies or permissions; native qualification pending.
+
+## Updating to Stage 08.5
+
+Remove unused legacy `render_document` IPC and its permission. Keep the native opening pipeline, renderer and benchmark; retain only the last valid finite CSS declaration per property. See `docs/SECURITY.md` for the command inventory, fixture and native validation plan. No new dependencies or CSP/sandbox changes. Runtime qualification pending.
+
+## Updating to Stage 08.4
+
+The trusted copy overlay now coalesces layout events, retains a 150 ms fallback for scriptless WebKit frames and follows movement in a short animation burst. External change polling stops without an active document or while the parent document is hidden. No native code, dependencies, permissions or lockfile changes. See `docs/PERFORMANCE.md` for the V51 results and comparable V52 CPU measurements. Native qualification pending.
+
+## Updating to Stage 08.3
+
+Session mutations no longer clone the active HTML solely to report success. The initial command returns only a warning or null; the existing session list delivers the reader payload. See `docs/PERFORMANCE.md` for the new session benchmark and memory sampling. No new dependencies or permissions; native qualification pending.
+
+## Updating to Stage 08.2
+
+The Rust renderer now consumes the existing event buffer directly and caches fixed Syntect scope rules. Fallback, sanitization and resource policies remain unchanged. See `docs/PERFORMANCE.md` for the native V49 baseline and repeated V50 comparison. V50 benchmark results are recorded in the performance guide; full qualification remains pending.
+
+## Updating to Stage 08.1
+
+Opt-in developer diagnostics only: offline release-mode Rust rendering benchmark, synthetic fixtures, Linux process-tree CPU/RSS/PSS and manual startup timing. See `docs/PERFORMANCE.md` for reproducible measurements with isolated preferences. No application behavior, dependencies or lockfile changes. Native baseline pending.
+
+## Updating to Stage 07.8
+
+Session-policy failures now keep their own error and retry the requested opt-in/opt-out, rather than a position checkpoint. Periodic frontend checkpoints pause until confirmation; the native close path still follows the on-disk policy. See the integrated native qualification checklist in `docs/VALIDATION.md`. No dependency or configuration format changes.
+
+## Updating to Stage 07.7
+
+Enable Settings > Documents > Restore documents on startup to save the native document order, active selection and approximate scroll positions. Off by default, independent of recent history. Explicit cold file launch takes precedence; restored documents are revalidated, images remain blocked until manual reload, and unavailable files are skipped with a warning. Search text and resource grants are not saved. No new dependencies; see `docs/SETTINGS.md` and `docs/VALIDATION.md`.
+
+## Updating to Stage 07.6b
+
+The active document is checked for metadata changes approximately every three seconds while available. Reload from the reader header or change notice; Ignore dismisses the current status until it changes or the document is switched/reloaded. Reload uses the native reader and asks again for resource consent. A failed read keeps the previous document. Search and approximate reading position are retained; enable automatic reload in Settings > Documents; it is off by default. Automatic reload is offline and falls back to manual reload if the new source contains Markdown images or raw HTML. See `docs/VALIDATION.md`. No new dependencies.
+
+## Updating to Stage 07.5
+
+The welcome screen lists up to 20 recent native Markdown openings. Settings > Documents can disable and clear the local history; individual entries can be removed without deleting files. Reopening uses opaque IDs and the existing native reader and consent policy. See `docs/SETTINGS.md` and `docs/VALIDATION.md`. No new dependencies.
+
+## Updating to Stage 07.4
+
+Linux: Settings > Performance offers the three graphics profiles. Save explicitly and restart completely. The current environment and saved mode are shown separately; before the first save, existing desktop registration still supplies the environment. A saved mode takes precedence over those launcher flags, and an explicit `system` clears both workarounds. For recovery, close all instances and run `ARKHMD_GRAPHICS_OVERRIDE=dmabuf ./src-tauri/target/release/arkhmd`. The override is temporary. No re-registration is required after rebuilding. See `docs/LINUX-GRAPHICS.md` for precedence and native checks. Windows/macOS controls are unavailable; no dependency changes.
+
+## Updating to Stage 07.3
+
+Theme and zoom are restored from the Rust local preferences store before the first document. The settings dialog, footer and native zoom shortcuts save changes automatically through two narrowly scoped application commands. Wait for the saved indicator before exiting immediately after a change; errors keep the session usable. No dependency or graphics profile changes. See `docs/SETTINGS.md` and `docs/VALIDATION.md`.
+
+## Updating to Stage 07.1
+
+The Rust-only preference store uses Tauri’s application configuration directory and a small versioned `settings.conf` file. It validates theme and zoom, preserves malformed or newer files, and provides an explicit save API with temporary-file replacement. Startup only reads; the UI does not apply or save preferences yet. No additional dependency, IPC, capability, or changes to Linux graphics registration. See `docs/SETTINGS.md` and `docs/VALIDATION.md`. The 06.5.1 raw string test hotfix is included in the required base.
 
 ## Updating to Stage 06.5
 
@@ -70,7 +130,9 @@ Apply to the validated export after 04.3.2a.1. Keep both lockfiles; there are no
 
 Apply after 04.3.1b. The approved Rust-only Single Instance plugin is pinned to 2.5.4. Run `npm run build`, then `cargo check --manifest-path src-tauri/Cargo.toml --all-targets --features custom-protocol` once to resolve the new Cargo.lock entry and any required transitive dependencies. Review the diff, keep package-lock.json unchanged, then run `bash scripts/validate.sh --fix-format --no-run`. Rebuild with `npm run desktop:build` and test repeated launch from Dolphin, relative paths from a different directory, invalid files, focus/minimization, the icon in the title bar and task manager, and native consent. `enableGTKAppId` matches the existing desktop entry; keep the registered binary and icon paths. Debug and release share the identifier; close the other version before testing. Linux requires a session D-Bus for single-instance transport. Requests during a native read can be rejected; retry after completion. Native verification and Windows/macOS platform integration remain pending.
 
-## Linux graphics compatibility (05.3c.1)
+## Linux graphics compatibility (05.3c.1, updated in 07.4)
+
+The following legacy registration commands define the inherited environment; a saved profile takes precedence as described above.
 
 On Linux, close all ArkhMD windows before switching profiles. Use `python3 scripts/linux_graphics.py --graphics-mode dmabuf` for a local release launch, or `python3 scripts/register-linux.py --wayland-compat --graphics-mode dmabuf --update-graphics-mode` to update recognized local desktop entries (including the KDE alias). Refresh the KDE cache with `kbuildsycoca6`. The optional `compositing` profile is an alternative; `system` restores the original inherited environment. No rebuild is needed for this hotfix. See `docs/LINUX-GRAPHICS.md` for qualification and rollback. These workarounds do not fix the underlying WebKitGTK issue.
 

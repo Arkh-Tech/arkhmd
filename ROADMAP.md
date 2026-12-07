@@ -34,15 +34,33 @@
 | 05.3c.1 | Perfis opcionais de compatibilidade gráfica Linux | Funcionamento confirmado pelo responsável no Arch; demais plataformas não abrangidas |
 | 05.4 | Seleção e cópia de blocos de código | Funcionamento confirmado pelo responsável no Arch; demais plataformas pendentes |
 | 05.5 | Usabilidade, foco, acessibilidade e desativação do inspetor | Entregue; homologação nativa pendente |
-| 06 | Renderização avançada | Em desenvolvimento |
+| 06 | Renderização avançada | Implementada; avanço autorizado, checklist final não registrado |
 | 06.1 | Realce sintático em Rust (Syntect) | Resolução Cargo presente na exportação V36; avanço autorizado; checklist nativo integral não registrado |
 | 06.2 | Identificação visual de linguagens | Rótulos confirmados pelo responsável; cópia corrigida em 06.2.1 |
 | 06.2.1 | Compatibilidade do botão Copiar | Funcionamento confirmado pelo responsável no Arch |
 | 06.3 | Alertas Markdown no padrão GitHub | Funcionamento confirmado pelo responsável após patch corrigido |
 | 06.4 | Refinamento de tabelas, listas e HTML permitido | Funcionamento confirmado pelo responsável no Arch |
 | 06.5 | Revisão de compatibilidade, segurança e temas | Entregue para homologação; auditoria integral nas etapas 08/09 |
-| 07 | Recentes, preferências, recarregamento automático | Planejada |
-| 08 | Segurança, desempenho, documentos grandes e regressões | Planejada |
+| 06.5.1 | Correção de delimitadores raw string em teste Rust | Entregue; responsável autorizou avanço |
+| 07 | Recentes, preferências, recarregamento e sessão | Implementada; homologação integrada pendente |
+| 07.1 | Base de configurações locais em Rust | Compilação confirmada pelo responsável; checklist integral pendente |
+| 07.2 | Interface de configurações | Funcionamento confirmado pelo responsável no Arch Linux |
+| 07.3 | Aplicação e persistência de tema/zoom | Funcionamento confirmado no Arch Linux |
+| 07.4 | Compatibilidade gráfica Linux | Avanço autorizado pelo responsável; checklist integral não registrado |
+| 07.5 | Documentos recentes | Avanço autorizado após hotfix 07.5.1; checklist integral não registrado |
+| 07.6a | Detecção de mudanças externas e recarga manual | Funcionamento confirmado pelo responsável no Arch |
+| 07.6b | Recarga automática opcional com política de recursos | Avanço autorizado; checklist integral não registrado |
+| 07.7 | Restauração opcional de sessão | Implementada; homologação nativa pendente |
+| 07.8 | Revisão e homologação | Revisão e correção de retry entregues; homologação nativa pendente |
+| 08 | Segurança, desempenho, documentos grandes e regressões | Implementação e revisão concluídas; homologação integral pendente |
+| 08.1 | Diagnóstico e linha de base | Benchmark release e repouso inicial recebidos; demais cenários pendentes |
+| 08.2 | Renderer Markdown e Syntect | Iterador e cache de regras entregues; benchmark V50 favorável; homologação integral pendente |
+| 08.3 | Memória e gerenciamento de documentos | Benchmark de sessão V51 aprovado; cinco cenários desktop V52 recebidos; homologação integral pendente |
+| 08.4 | WebView e controladores visuais | Agendamento de overlay e polling ativo/visível entregues; medições V52 favoráveis; homologação integral pendente |
+| 08.5 | Segurança HTML, CSS e IPC | Fixture visual e cancelamento de link confirmados por captura; auditoria nativa integral pendente |
+| 08.6 | Segurança de arquivos e imagens | Reforço de metadados, raster estático e política remota entregue; testes Rust e homologação pendentes |
+| 08.7 | Documentos grandes e extremos | 5/5 stress Rust aprovados no Arch; duas coletas desktop recebidas; série de cinco ciclos e demais testes nativos pendentes |
+| 08.8 | Revisão e homologação | Evidências consolidadas em V56; validação integral e riscos residuais registrados em docs/QUALIFICATION.md |
 | 09 | Documentação, licenças, CI e auditoria | Planejada |
 | 10 | Homologação Linux/Windows/macOS, empacotamento e primeira release | Planejada |
 

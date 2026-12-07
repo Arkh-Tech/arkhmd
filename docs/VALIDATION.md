@@ -336,3 +336,147 @@ Responsável confirmou 06.4 no Arch. Aplicar sobre 06.4; executar `bash scripts/
 - Conferir os quatro temas, sobretudo verde e links em células/cabeçalhos de tabelas, botão Copiar no Arkh Light e hover; testar zoom 80/100/160%, janela reduzida, rolagem local e navegação por sumário.
 - Confirmar que scripts não executam, classes de controle não criam botões, link javascript não navega e CSS arbitrário não é aplicado. Repetir fixtures de imagens locais/remotas com cancelamento e consentimento conforme as etapas anteriores; não abrir URLs apenas para verificar aparência. Validar menu nativo, ausência de Inspecionar, atalhos, seleção/cópia e abertura pelo Dolphin em release.
 - Entrega: base real V36 de 114 arquivos + 06.3 corrigido + 06.4 em cópia, 119 arquivos V38; lockfiles preservados. TypeScript 5.8.3 global, 70/70 Node, 11/11 Python; Chromium isolado (HTML representativo, clipboard simulado) em 16 combinações de tema/largura/zoom, verificando contraste real de texto verde/link sobre cabeçalho, tabela rolável, conversão de estilos, pesquisa entre spans, cópia exata, descarte e details restaurado. Sem Cargo/rustfmt, módulos npm locais, build completo, execução do renderer Rust ou WebKitGTK. Os dois novos testes Rust aguardam execução real. Não declarar conformidade WCAG integral, auditoria de segurança ou homologação multiplataforma. Revisar desempenho de regex/cópia, consumo de memória e segurança de recursos nas etapas 08/09.
+
+## Etapa 07.1 — Base de preferências em Rust (V40)
+
+Aplicar após 06.5.1. Executar `bash scripts/validate.sh --fix-format --no-run`; para verificar apenas o núcleo novo após gerar dist: `cargo test --manifest-path src-tauri/Cargo.toml --locked --features custom-protocol settings::tests`. Os testes usam diretórios temporários próprios, nunca as preferências reais. Cobrem defaults, todos os valores, formato/versão, leitura sem criação, gravação e substituição, preservação de arquivo inválido, tamanho, caminhos não regulares e symlinks Unix. Confirmar Clippy e rustfmt locais.
+
+- Iniciar com `WEBKIT_DISABLE_DMABUF_RENDERER=1 npm run dev:local`; confirmar o comportamento existente de abertura, pesquisa, tema, zoom, alertas e cópia. A tela permanece igual; tema/zoom ainda não persistem. Não é esperado que `settings.conf` seja criado nesta subetapa. Não alterar manualmente preferências reais para rodar os testes automatizados.
+- Conferir que `npm run desktop:build` e abertura pelo KDE/Dolphin continuam funcionando com o registro DMA-BUF já existente. Não reexecutar registro desnecessariamente. Windows/macOS e comportamento em sistemas de arquivos diferentes continuam pendentes.
+- Entrega: base reconstruída V36 + 06.3 corrigido + 06.4 + 06.5 + 06.5.1, 121 arquivos V39. TypeScript 5.8.3 global, 72/72 Node e 11/11 Python. Os testes Node verificam integração estática, não execução do armazenamento. Cargo/rustfmt/módulos npm locais ausentes; testes Rust, compilação, Clippy e homologação nativa pendentes. Preservados manifests, lockfiles, segurança e frontend.
+
+## Etapa 07.2 — Configurações (homologação)
+
+Responsável confirmou compilação 07.1. Aplicar sobre V40 e executar `bash scripts/validate.sh --no-run`, `WEBKIT_DISABLE_DMABUF_RENDERER=1 npm run dev:local` e `npm run desktop:build`. Preservar o registro Linux existente.
+
+- Abrir configurações pela engrenagem; conferir as cinco categorias, tema selecionado, rádio por teclado e alteração imediata da interface e do documento. Alterar tema pela barra inferior e reabrir; conferir sincronização.
+- Em Leitura, testar todos os nove níveis, reset, prévia e barra inferior; trocar documento após fechar e conferir escala. Fechar por Escape/X/Fechar/clique no fundo; conferir foco, Tab e Shift+Tab, fundo inerte, ausência de sobreposição com Sobre.
+- Com modal aberto, verificar Ctrl+F, zoom nativo, cópia e abertura nativa; documentos recebidos devem aparecer após fechamento. O diálogo nativo Ctrl+O continua independente. Testar janelas estreitas/baixas, quatro temas e release DMA-BUF.
+- Reiniciar: tema e zoom ainda retornam ao padrão; nenhum settings.conf novo deve ser criado ou alterado pela interface. Categorias futuras não possuem controles ativos.
+
+Nesta entrega: TypeScript 5.8.3 global, 74 testes Node e 11 Python aprovados. Chromium isolado, com HTML/CSS reais e controladores de apresentação, iframe sem scripts de teste e callbacks de integração simulados: 4 temas × 3 dimensões (1000×700, 360×640 e 480×360), foco, sincronização, reset e categorias aprovados. Não equivale à WebView nativa nem a aplicação completa Tauri. Cargo/rustfmt/módulos npm locais indisponíveis.
+
+## Etapa 07.3 — Preferências persistentes
+
+Aplicar sobre 07.2 aprovada. Executar `bash scripts/validate.sh --fix-format --no-run`. Testar tema pelo modal e rodapé, zoom pelo modal, rodapé e atalhos, reset para 100%; aguardar “Preferências salvas”, fechar completamente e reabrir pelo menu e Dolphin. Conferir que tema/zoom restaurados correspondem ao último valor, incluindo primeiro documento. Em perfil de teste isolado, conferir ausência de arquivo antes da primeira mudança, arquivo inválido/versão futura preservado, falha de escrita e tentativa novamente. Não alterar preferências reais para testes destrutivos. Validar `cargo test --manifest-path src-tauri/Cargo.toml --locked --features custom-protocol settings` e Clippy. O novo IPC não aceita caminhos ou valores fora da allowlist. O perfil DMA-BUF continua registrado externamente.
+
+Nesta entrega: TypeScript global 5.8.3, 81/81 Node e 11/11 Python aprovados. Testes Node incluem transporte simulado, restauração sem escrita, serialização, coalescência, falha, retry e retorno ao valor inicial. Chromium isolado com HTML/CSS e controladores reais, transporte simulado: restauração sem gravação, alteração pelo modal/rodapé/atalhos, erro e retry, três dimensões de janela; não comprova IPC ou disco real. Cargo/rustfmt, módulos npm locais e WebKitGTK nativo indisponíveis; novo teste Rust e build completo não executados. Fechar antes da confirmação ou encerramento abrupto pode perder mudanças pendentes.
+
+## Etapa 07.4 — Compatibilidade gráfica pela interface
+
+Aplicar sobre 07.3 aprovada. Executar `bash scripts/validate.sh --fix-format --no-run`, incluindo `cargo test --manifest-path src-tauri/Cargo.toml --locked --features custom-protocol settings::graphics`. Compilar release com `npm run desktop:build` e manter o registro KDE atual. Antes da primeira gravação, confirmar DMA-BUF herdado e ausência de graphics.conf. Salvar DMA-BUF, aguardar confirmação, fechar todas as instâncias e reabrir pelo menu, Dolphin e binário direto; verificar perfil atual/salvo, abertura de arquivo e ícone. Testar mudança para compositing e system separadamente somente se houver modo de recuperação disponível. Em tela vazia, fechar e executar `ARKHMD_GRAPHICS_OVERRIDE=dmabuf ./src-tauri/target/release/arkhmd`; confirmar recuperação, salvar modo desejado e reabrir sem override. Conferir tema/zoom, quatro temas, foco, Esc, pesquisa, alternância de documentos, instância única e ausência de modificações nos registros desktop. Testar arquivos inválidos e futuros apenas em XDG_CONFIG_HOME isolado, sem sobrescrever preferências reais. Windows/macOS: controles desativados, sem alteração de comportamento. Não confundir ambiente classificado com desempenho medido.
+
+Nesta entrega: TypeScript 5.8.3, 84/84 Node e 11/11 Python aprovados. Chromium isolado com DOM, CSS e controladores reais/IPC simulado verificou perfil herdado, gravação, falha e retry, estados ativo/salvo, override, plataformas não Linux, resposta inválida, foco e 12 combinações tema/dimensão. Cargo/rustfmt, módulos npm locais e WebKitGTK indisponíveis; novos testes Rust (incluindo subprocessos de reexecução), Clippy, build completo e execução nativa pendentes. Nenhuma dependência, lockfile ou registro Linux alterado. Base real V41 (126 arquivos) mais 07.3 aplicada em cópia (131 arquivos V42).
+
+## Etapa 07.5 — Documentos recentes
+
+- Abrir arquivos por seletor, argumento e Dolphin/arraste; fechar todos os documentos e confirmar ordem, deduplicação, nomes iguais em pastas diferentes e limite de 20. Seleção na sidebar não reordena.
+- Reiniciar e conferir histórico; abrir por ID clicando na entrada, inclusive arquivos com espaços/acentos. Mover um arquivo e verificar erro sem apagar a entrada nem fechar documento anterior. Confirmar os consentimentos de recursos para nova renderização.
+- Remover uma entrada, limpar e desativar pelo modal; verificar que arquivos originais continuam intactos, reabrir aplicativo e confirmar que a desativação persiste. Reativar, abrir novo documento e confirmar lista iniciada vazia.
+- Testar os quatro temas, janelas estreitas, teclado e Escape. Conferir tema/zoom persistentes, DMA-BUF e instância única. Testar arquivo de histórico inválido em ambiente de teste (não sobrescrever), falha de gravação, e restauração da configuração original.
+- `cargo test --manifest-path src-tauri/Cargo.toml --locked --features custom-protocol settings::recent::tests`; validação completa pelo script existente. Testes Rust e disco real não executados no ambiente de entrega.
+
+## Etapa 07.6a — Alterações externas e recarga manual
+
+1. Executar validação completa com rustfmt; conferir 91 testes Node, testes Python e os testes Rust `file_stamp::tests` e `session::tests` (novos casos de metadados e orçamento).
+2. Abrir uma cópia descartável de Markdown, rolar, pesquisar, mudar zoom. Editar/salvar por outro aplicativo; aguardar aproximadamente três segundos com ArkhMD visível e livre. Conferir que o conteúdo anterior permanece até Recarregar.
+3. Recarregar; confirmar ID/ordem da sidebar, sumário atualizado, texto, pesquisa, posição aproximada e tema/zoom. Details devem seguir o documento novo. Verificar também substituição atômica do arquivo por um editor.
+4. Ignorar o aviso; conferir que recarga continua disponível no cabeçalho. Trocar documento e voltar; conferir novo aviso. O estado ignorado não é persistido.
+5. Renomear/remover a cópia; conferir aviso e falha de recarga sem perda do leitor anterior. Restaurar arquivo, recarregar. Testar UTF-8 inválido, arquivo acima de 2 MiB, symlink final, limite de sessão e tentativa de recarregar ID fechado/inativo.
+6. Testar documento com imagens locais/remotas e conferir que apenas o gesto de recarga solicita os consentimentos existentes; nenhuma leitura de recursos ocorre no monitoramento. Negar consentimento e confirmar resultado. Testar pesquisa, código/cópia, troca rápida de documentos, modal e quatro temas, janela estreita e release com DMA-BUF.
+7. Conferir que não houve escrita no Markdown nem alteração de histórico apenas pela recarga. Registrar latência/limitações de detecção; alterações com metadados indistinguíveis exigem recarga manual. Recarga automática não faz parte da entrega.
+
+
+## Etapa 07.6b — Recarga automática opcional
+
+1. Executar `bash scripts/validate.sh --fix-format --no-run`. Esperar 95 testes Node; verificar testes Rust `settings::reload::tests` e `automatic_reload_rejects_images_and_raw_html_but_not_literal_code`.
+2. Em ambiente de teste, iniciar sem reload.conf. Conferir checkbox desmarcado; modificar Markdown simples e verificar aviso manual. Ativar opção em Configurações > Documentos, aguardar confirmação e reiniciar; conferir `reload.conf` e checkbox.
+3. Editar Markdown simples no editor externo. Com leitor visível e livre, aguardar consulta (~3 s); conferir novo conteúdo, sumário, pesquisa, zoom, posição aproximada, ordem/ID e ausência de foco programático no botão. Repetir edições e troca de documentos; verificar que modais suspendem a operação.
+4. Adicionar imagem local ou remota ou HTML incorporado; conferir aviso manual, conteúdo anterior preservado, ausência de diálogos, leitura de imagens ou downloads na recarga automática. Confirmar que recarga manual mantém consentimentos. Código literal com sintaxe de imagem continua permitido.
+5. Remover arquivo ou usar UTF-8 inválido/excesso de tamanho; manter leitor anterior sem loop de recarga. Recuperar e usar recarga manual. Desativar opção, reiniciar, confirmar modo manual. Testar erro de leitura/gravação da preferência em diretório de teste, sem substituir arquivo inválido.
+6. Conferir quatro temas, janela reduzida, perfil DMA-BUF, cópia e histórico intactos. Não presumir homologação nativa por testes simulados.
+
+## Etapa 07.7 — Sessão de leitura opcional
+
+1. Com restauração desativada, abrir e fechar documentos e reiniciar sem argumentos: boas-vindas. Ativar em Configurações > Documentos; conferir confirmação e session.conf.
+2. Abrir três documentos em ordem conhecida, posicionar cada um em pontos diferentes, selecionar o primeiro ou segundo e esperar pelo checkpoint (dois segundos) e confirmação. Fechar normalmente e abrir sem argumentos. Conferir ordem, ativo, posições aproximadas ao alternar, tema, zoom e sumário. Pesquisa/details não persistem.
+3. Testar arquivo com imagens locais e remotas: consentir na abertura manual, reiniciar, confirmar que a restauração não pede consentimento e não carrega imagens nem efetua solicitações de recursos. Recarregar manualmente, conferir consentimentos independentes. Testar que histórico não muda apenas pela restauração.
+4. Renomear/remover cópia de teste de um dos arquivos antes de reiniciar; confirmar aviso, outros documentos preservados e fallback de ativo. Se todos falharem, fechar sem nova abertura e verificar que o checkpoint anterior foi preservado. Testar documento inválido, limites e abertura explícita via Dolphin a frio (inicia outra sessão), encaminhamento à instância já aberta.
+5. Desativar restauração, aguardar confirmação, verificar sessão sem caminhos, reiniciar: boas-vindas. Verificar histórico independente, arquivos originais intactos e arquivo de configuração inválido/futuro não sobrescrito. Testar falhas de gravação/retry com ambiente de teste isolado. Não editar configurações durante execução.
+6. Executar `bash scripts/validate.sh --fix-format --no-run`; validar release com DMA-BUF, quatro temas e janelas reduzidas. Rust e WebKitGTK nativos não foram executados na entrega; Chromium usa transporte simulado. Medir custos de startup e fechamento com muitos documentos na etapa 08.
+
+## Etapa 07.8 — Homologação integrada (V48)
+
+Executar `bash scripts/validate.sh --fix-format --no-run` (101 testes Node e 11 Python esperados, além da validação Rust/Clippy) e `npm run desktop:build`. Registrar versões das ferramentas, resultado e plataforma. Fechar todas as instâncias antes de alternar debug/release. Não usar dados de trabalho para testes destrutivos.
+
+Para testar configurações inválidas, falhas e restauração inicial sem tocar nas preferências reais, criar um diretório temporário isolado no Linux, com todas as instâncias fechadas:
+
+```bash
+TEST_CONFIG=$(mktemp -d)
+XDG_CONFIG_HOME="$TEST_CONFIG" ARKHMD_GRAPHICS_OVERRIDE=dmabuf ./src-tauri/target/release/arkhmd
+```
+
+Reusar esse mesmo diretório nas reaberturas de teste; conferir que os arquivos de configuração estão sob `$TEST_CONFIG/br.com.arkhtech.arkhmd/`. O override serve somente para recuperação/isolamento e não comprova aplicação do perfil salvo; para testar o perfil salvo, reabrir sem override. Não modificar a configuração real nem remover arquivos originais.
+
+| Grupo | Cenários e critérios de aprovação |
+|---|---|
+| 07.1–07.3 | Iniciar sem arquivos de configuração; conferir defaults, quatro temas, zoom por modal/rodapé/atalho, alterações rápidas e gravação confirmada. Reiniciar e verificar valores. |
+| 07.4 | Testar perfil salvo DMA-BUF, fechar completamente, iniciar pelo KDE/Dolphin; conferir perfil atual. Testar recuperação via override e confirmar que não modifica a preferência salva. |
+| 07.5 | Abrir cópias em pastas distintas, deduplicar, reabrir, remover individualmente, limpar e desativar; reiniciar e confirmar a política. Arquivos originais intactos. |
+| 07.6a/b | Editar cópia de Markdown simples; aviso manual/ignorar/recarregar, recarga automática opt-in, remoção/renomeação, erro, preservação de pesquisa e posição. Imagem/HTML novo exige recarga manual, sem acesso de recursos automático. |
+| 07.7 | Ativar, abrir três documentos, rolar e selecionar o intermediário; aguardar gravação, fechar/reabrir e conferir ordem/ativo/posição. Repetir com arquivo indisponível e com argumento explícito. Nenhuma autorização de imagem persistida. |
+| 07.8 | Simular falha ao ativar e ao desativar em ambiente isolado, confirmar erro específico, opção anterior e ausência de checkpoint periódico; remover condição de falha e clicar Tentar novamente. Conferir política confirmada e ausência de caminhos após desativar. Falha de checkpoint comum deve repetir só a posição. |
+| Privacidade | Desativar sessão e histórico independentemente, aguardar confirmações e reiniciar. Conferir arquivos de configuração sem caminhos correspondentes. Testar configuração inválida/futura sem sobrescrita. Não considerar backups apagados. |
+| Regressão visual/nativa | Quatro temas, janelas estreitas, foco/Tab/Esc, pesquisa/cópia, alternância e recarga, instância única, menu de contexto e release DMA-BUF. |
+
+Para testar uma falha de gravação da política sem invalidar o formato, usar ambiente de teste com arquivo válido e diretório de configuração final temporariamente sem permissão de escrita (usuário não privilegiado); restaurar a permissão antes de tentar novamente. Para configuração inválida/futura, fechar o aplicativo antes de modificar somente cópia de configuração do ambiente isolado. Confirmar que nenhum teste altera os documentos originais. Não presumir resultado se a falha não puder ser reproduzida.
+
+Nesta entrega: TypeScript 5.8.3, 101 testes Node, 11 Python, Chromium com IPC simulado em 12 combinações de tema/dimensão. Cargo/rustfmt, build completo, disco nativo, WebKitGTK e demais plataformas pendentes. A homologação integrada somente pode ser encerrada após resultados nativos; auditoria de segurança/desempenho permanece na etapa 08.
+
+## Etapa 08.1 — Diagnóstico e linha de base
+
+- Executar validação normal e `python3 -m unittest discover -s tests -p 'test_*.py'` (inclui cinco testes do diagnóstico). Benchmark Rust ignorado não deve rodar automaticamente na validação normal.
+- Seguir `docs/PERFORMANCE.md` para o benchmark release offline, fixtures, startup manual e amostragem Linux, com configuração isolada e sem arquivos particulares. Conferir que a ferramenta não sobrescreve fixtures e que o relatório não contém caminhos/conteúdo.
+- Registrar resultados BENCH e JSON de repouso, código, prosa, múltiplos documentos, fechamento, recarga e sessão. Comparar perfis gráficos somente quando seguro. Não confundir RSS com PSS, CPU agregada com custo de função, tempo manual com primeira pintura ou processo substituto com WebKitGTK real.
+- Nesta entrega: base V48 real, TypeScript 5.8.3, 101 Node e 16 Python aprovados; Cargo/rustfmt e ambiente nativo indisponíveis. Medidas reais e benchmark Rust pendentes; sem mudança de runtime ou limites.
+
+
+## Etapa 08.2 — Renderer Markdown e Syntect
+
+- Executar `bash scripts/validate.sh --fix-format --no-run` e `python3 -m unittest discover -s tests -p 'test_*.py'`. Os novos testes `streamed_events_match_v49_buffered_events` e `baseline_fixture_output_shape_is_preserved` devem passar, além das regressões já existentes. Nenhum teste exige tempo mínimo.
+- Executar benchmark release offline original três vezes conforme docs/PERFORMANCE.md; conferir tamanhos, spans e tempos com a referência V49. Não concluir ganho por uma única medição, nem comparar com debug.
+- No release DMA-BUF, verificar `src-tauri/examples/rendering-review.md`, `syntax-check.md` e fixtures gerados por `scripts/performance.py fixtures`: rótulos, cores, fallback de blocos grandes/desconhecidos, cópia sem perda de Unicode/whitespace, alertas, IDs/links, pesquisa e abertura de imagens somente após autorização. Testar alternância e recarga. CSP e consentimentos não devem mudar.
+- TypeScript global 5.8.3 e 101 Node aprovados; testes Rust e benchmark V50 dependem de execução local. Não presumir homologação nativa ou melhoria quantitativa. Próxima etapa 08.3 somente após revisão dos resultados.
+
+
+## Etapa 08.3 — Regressões de sessão e startup
+
+- Executar `bash scripts/validate.sh --fix-format --no-run` e o benchmark `session::performance::session_memory_baseline` conforme `docs/PERFORMANCE.md`. Verificar também o benchmark 08.1 inalterado. Não interpretar volume de cópias como RSS.
+- Inicialização sem argumentos com restauração desligada: boas-vindas; arquivo explícito válido (inclusive via Dolphin): documento selecionado; arquivo inválido: aviso e boas-vindas; sem regressão de instância única e encaminhamento durante startup. Reabrir com restauração ativada, ordem, ativo, posições, arquivos ausentes e recuperação parcial; imagens continuam exigindo recarga manual. Conferir também erro de restauração total e política de preservar checkpoint.
+- Abrir seis fixtures, alternar por sidebar e reabrir caminho existente; conferir ausência de duplicatas, sumários, pesquisa, zoom e posição; fechar documento inativo, ativo e último; reabrir e testar recarga manual/automática. Medir PSS/RSS/CPU com as quatro fases documentadas no guia. Validar release DMA-BUF e ausência de mudanças em histórico, configuração, consentimento ou registro KDE. Homologação nativa pendente.
+
+
+## Etapa 08.4 — Agendamento do leitor e repouso
+
+- Executar `bash scripts/validate.sh --fix-format --no-run`, testes Python e `npm run desktop:build`. Sem alteração de Rust nesta etapa, mas manter a validação integral. Usar o perfil DMA-BUF já homologado.
+- Em boas-vindas, `copy-check.md` e fixture `many-blocks.md`, verificar alinhamento dos botões Copiar ao rolar rapidamente, parar, abrir/fechar details, redimensionar, alterar zoom/tema e usar pesquisa/sumário. Testar mouse, teclado, rolagem sobre o botão, blocos fora da tela/recortados, texto copiado, feedback, modais, minimizar/restaurar e troca/fechamento de documento. Confirmar que posição obsoleta não copia outro bloco e que controles não aparecem em locais errados após estabilizar.
+- Com arquivo ativo, testar edição externa, recarga manual/automática, ignorar e arquivo indisponível. Fechar último documento, reabrir e repetir; minimizar/restaurar e confirmar retomada de verificação. Confirmar links externos com consentimento, pesquisa e checkpoint de sessão sem regressão. CSP/sandbox não mudam.
+- Medir CPU/PSS conforme docs/PERFORMANCE.md seção 7, em release e condições comparáveis. TypeScript global 5.8.3, 104 Node e 16 Python passaram neste ambiente; Chromium isolado aprovou o ensaio do overlay. Cargo/rustfmt e WebView nativa não executados; não declarar ganho nativo com base na contagem de callbacks. Próxima etapa 08.5 após avaliação.
+
+## Etapa 08.5 — Segurança HTML/CSS/IPC
+
+Base real ZIP V52 (170 arquivos), sem reconstrução. TypeScript global 5.8.3 (checagem e compilação direta), 106 testes Node e 16 Python aprovados. Sem Cargo/rustfmt, módulos npm locais ou WebKitGTK; dois novos testes Rust, build completo e homologação nativa pendentes. Aplicar roteiro `docs/SECURITY.md`, incluindo `src-tauri/examples/security-review.md`, sem conceder rede para os destinos de teste. Repetir abertura nativa, links, imagens, busca/cópia, recentes, recarga e restauração. Confirmar que o TOML do comando removido não reaparece após build; preservar lockfiles. A inspeção estática não confirma ACL efetiva, isolamento do runtime ou ausência de XSS. 08.6 somente após autorização.
+
+
+## Etapa 08.6 — Segurança de arquivos e imagens
+
+Base real V53 de 172 arquivos. TypeScript 5.8.3, 108 Node e 16 Python aprovados; Cargo/rustfmt/WebKitGTK indisponíveis. Executar a suíte integral, `resources-review.md` com consentimento local negado/permitido e os demais testes de `docs/SECURITY.md` seção 08.6. Os filtros de animação e metadados ainda não foram executados pelo Rust neste ambiente. Não autorizar rede para a fixture offline; homologação de rede controlada e Windows/macOS pendentes.
+
+
+## Etapa 08.7 — Limites e recuperação
+
+Executar validação comum e os cinco testes Rust ignorados com filtro `stress` conforme `docs/STRESS.md`. Gerar fixtures em diretório novo, testar limites de arquivo, pesquisa, código, sumário e recuperação após recusa/recarga. Validar 64 entradas e recusa da 65ª, abrir após liberar espaço, e realizar cinco ciclos desktop com medições PSS/CPU. TypeScript 5.8.3, 108 Node e 18 Python aprovados neste ambiente; seis novos testes Rust, build completo e ensaios nativos pendentes. Não presumir ausência de vazamentos, tempo máximo de processamento ou homologação multiplataforma.
+
+## Etapa 08.8 — Revisão consolidada
+
+O responsável confirmou por captura os cinco testes stress release V55 e duas amostragens desktop. A revisão V56 é documental, com 108 Node e 18 Python aprovados e TypeScript global 5.8.3; sem Cargo/rustfmt/WebKitGTK disponíveis. O roteiro integrado `docs/QUALIFICATION.md` separa confirmação por evidência de validações ainda necessárias. Executar a suíte integral, teste opt-in, build release e homologação nativa antes de declarar o produto pronto. Não presumir que os 88 testes filtrados pelo comando stress passaram.

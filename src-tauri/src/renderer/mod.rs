@@ -38,7 +38,7 @@ pub(crate) fn render_with_resources(
         .collect();
     anchors::assign_heading_ids(&mut events);
     let mut output = String::new();
-    html::push_html(&mut output, highlight::color_blocks(events).into_iter());
+    html::push_html(&mut output, highlight::color_blocks(events));
     security::sanitize(&output, images, remote)
 }
 

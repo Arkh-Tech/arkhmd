@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-recent-enabled"
+description = "Enables the set_recent_enabled command without any pre-configured scope."
+commands.allow = ["set_recent_enabled"]
+
+[[permission]]
+identifier = "deny-set-recent-enabled"
+description = "Denies the set_recent_enabled command without any pre-configured scope."
+commands.deny = ["set_recent_enabled"]

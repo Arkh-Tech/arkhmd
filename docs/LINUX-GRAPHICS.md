@@ -1,4 +1,4 @@
-# Compatibilidade gráfica Linux — 05.3c.1
+# Compatibilidade gráfica Linux — 05.3c.1 e 07.4
 
 No Arch Linux/KDE/Wayland com AMDGPU, o responsável relatou área de leitura vazia em trocas de documento após o build release 05.3c. Os dois testes manuais, isoladamente, resolveram o sintoma; o primeiro pareceu mais fluido. Não há reprodução nativa nesta entrega, diagnóstico definitivo ou medição de desempenho. Referência: [Tauri — Linux Graphics Issues](https://tauri.app/develop/debug/linux-graphics/).
 
@@ -8,7 +8,27 @@ No Arch Linux/KDE/Wayland com AMDGPU, o responsável relatou área de leitura va
 | `dmabuf` | `WEBKIT_DISABLE_DMABUF_RENDERER=1`; remove `WEBKIT_DISABLE_COMPOSITING_MODE` |
 | `compositing` | `WEBKIT_DISABLE_COMPOSITING_MODE=1`; remove `WEBKIT_DISABLE_DMABUF_RENDERER` |
 
-Não há detecção automática nem alteração de drivers, sessão gráfica, SO, WebView, CSP ou sandbox. Os modos de compatibilidade são alternativas, não cumulativos. As variáveis afetam apenas o processo iniciado e seus descendentes. A configuração visual fica para 07; instalação oficial para 10.
+Não há detecção automática nem alteração de drivers, sessão gráfica, SO, WebView, CSP ou sandbox. Os modos de compatibilidade são alternativas, não cumulativos. As variáveis afetam apenas o processo iniciado e seus descendentes. A configuração visual foi integrada na 07.4; instalação oficial fica para 10.
+
+## Preferência pela interface (07.4)
+
+Configurações > Desempenho mostra a classificação do ambiente atual (não é detecção de driver ou garantia de aceleração) e o perfil salvo. Escolha o modo, clique em Salvar perfil gráfico e aguarde confirmação antes de fechar. Nenhuma gravação automática ao carregar. `graphics.conf` é separado de `settings.conf` e fica no diretório do identificador do aplicativo. Ausência ou erro de leitura preserva o ambiente herdado, sem sobrescrever arquivo inválido.
+
+Precedência: `ARKHMD_GRAPHICS_OVERRIDE` válido > `graphics.conf` válido > ambiente do launcher (inclusive scripts e registros antigos). A opção `system` **explicitamente salva** remove as duas variáveis do WebKitGTK, ao contrário do modo `system` histórico dos scripts, que apenas herda o ambiente. Os scripts e alias KDE não são reescritos. O Rust só reexecuta o próprio binário antes de Tauri quando necessário, preservando argumentos e diretório; limita a uma reexecução. Se não conseguir, mantém o ambiente anterior e registra categoria de erro. Sem alteração global ou shell.
+
+Em caso de tela vazia, feche completamente a instância anterior e execute o release a partir da raiz:
+
+```sh
+ARKHMD_GRAPHICS_OVERRIDE=dmabuf ./src-tauri/target/release/arkhmd
+```
+
+Ou, para debug local:
+
+```sh
+ARKHMD_GRAPHICS_OVERRIDE=dmabuf npm run dev:local
+```
+
+O override temporário não sobrescreve a preferência. Salve DMA-BUF pela interface se desejar mantê-lo e reinicie sem o override. Não é necessário alterar o registro do KDE para trocar perfil pela UI. Os comandos históricos seguintes continuam disponíveis para definir o ambiente herdado (não sobrepõem um perfil salvo).
 
 ## Execução direta
 

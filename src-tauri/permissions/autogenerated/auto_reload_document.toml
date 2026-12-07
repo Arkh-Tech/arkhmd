@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-auto-reload-document"
+description = "Enables the auto_reload_document command without any pre-configured scope."
+commands.allow = ["auto_reload_document"]
+
+[[permission]]
+identifier = "deny-auto-reload-document"
+description = "Denies the auto_reload_document command without any pre-configured scope."
+commands.deny = ["auto_reload_document"]

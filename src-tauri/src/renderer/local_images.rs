@@ -54,10 +54,10 @@ impl LocalImages {
             return None;
         }
         let mut bytes = Vec::new();
-        file.take(budget as u64 + 1).read_to_end(&mut bytes).ok()?;
+        let result = file.take(budget as u64 + 1).read_to_end(&mut bytes);
         // Count invalid headers too, and count repeats: output embeds each image.
         self.bytes = self.bytes.saturating_add(bytes.len());
-        if bytes.len() > budget {
+        if result.is_err() || bytes.len() > budget {
             return None;
         }
         let (mime, pixels) = raster_mime(&relative, &bytes)?;
@@ -136,6 +136,13 @@ fn relative_image(source: &str) -> Option<PathBuf> {
 fn scoped_file(root: &Path, relative: &Path) -> Option<File> {
     // Check each component, not only the final image. Canonical containment is
     // an additional check, not a race-proof OS sandbox against local changes.
+    let root_metadata = root.symlink_metadata().ok()?;
+    if !root_metadata.is_dir()
+        || crate::file_guard::is_link(&root_metadata)
+        || root.canonicalize().ok()?.as_path() != root
+    {
+        return None;
+    }
     let mut current = root.to_path_buf();
     let mut parts = relative.components().peekable();
     while let Some(component) = parts.next() {
@@ -144,29 +151,45 @@ fn scoped_file(root: &Path, relative: &Path) -> Option<File> {
         };
         current.push(part);
         let metadata = current.symlink_metadata().ok()?;
-        let expected_type = if parts.peek().is_some() {
-            metadata.is_dir()
-        } else {
-            metadata.is_file()
-        };
-        if metadata.file_type().is_symlink() || !expected_type {
+        if crate::file_guard::is_link(&metadata) {
             return None;
         }
-        #[cfg(windows)]
+        if parts.peek().is_some() {
+            if !metadata.is_dir() {
+                return None;
+            }
+            continue;
+        }
+        if !crate::file_guard::regular(&metadata) {
+            return None;
+        }
+        // A hard link can point to a file outside the authorized directory.
+        #[cfg(unix)]
         {
-            use std::os::windows::fs::MetadataExt;
-            // Includes junctions and other reparse points.
-            if metadata.file_attributes() & 0x400 != 0 {
+            use std::os::unix::fs::MetadataExt;
+            if metadata.nlink() != 1 {
                 return None;
             }
         }
+        let canonical = current.canonicalize().ok()?;
+        if !canonical.starts_with(root) || canonical == root {
+            return None;
+        }
+        let file = crate::file_guard::open_checked(&canonical, &metadata).ok()?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            if file.metadata().ok()?.nlink() != 1 {
+                return None;
+            }
+        }
+        if current.canonicalize().ok()? != canonical || root.canonicalize().ok()?.as_path() != root
+        {
+            return None;
+        }
+        return Some(file);
     }
-    let canonical = current.canonicalize().ok()?;
-    if !canonical.starts_with(root) || canonical == root {
-        return None;
-    }
-    let file = File::open(canonical).ok()?;
-    file.metadata().ok()?.is_file().then_some(file)
+    None
 }
 
 fn pixels_ok(width: u32, height: u32) -> bool {
@@ -206,31 +229,118 @@ fn jpeg_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
     None
 }
 
-fn webp_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
-    if bytes.get(..4)? != b"RIFF" || bytes.get(8..12)? != b"WEBP" {
+// Structural prefilters, not full raster decoders. Reject animations until
+// decoded-frame budgets can be enforced. All offsets are bounded by the input.
+fn png_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+    if !bytes.starts_with(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR") {
         return None;
     }
-    let declared = u32::from_le_bytes(bytes.get(4..8)?.try_into().ok()?) as usize;
-    if declared != bytes.len().checked_sub(8)? {
-        return None;
-    }
-    let length = u32::from_le_bytes(bytes.get(16..20)?.try_into().ok()?) as usize;
-    let chunk = bytes.get(20..20usize.checked_add(length)?)?;
-    match bytes.get(12..16)? {
-        b"VP8X" => {
-            // Animated WebP is deferred until frame budgets can be enforced.
-            if chunk.len() != 10 || chunk[0] & 0x02 != 0 {
-                return None;
+    let width = u32::from_be_bytes(bytes.get(16..20)?.try_into().ok()?);
+    let height = u32::from_be_bytes(bytes.get(20..24)?.try_into().ok()?);
+    let mut pos = 8usize;
+    let mut image_data = false;
+    while pos < bytes.len() {
+        let length = u32::from_be_bytes(bytes.get(pos..pos + 4)?.try_into().ok()?) as usize;
+        let kind = bytes.get(pos + 4..pos + 8)?;
+        let end = pos.checked_add(12)?.checked_add(length)?;
+        bytes.get(pos..end)?;
+        match kind {
+            b"IHDR" if pos != 8 || length != 13 => return None,
+            b"acTL" | b"fcTL" | b"fdAT" => return None,
+            b"IDAT" => image_data |= length != 0,
+            b"IEND" => {
+                return (length == 0 && image_data && end == bytes.len())
+                    .then_some((width, height));
             }
-            let width = u32::from_le_bytes([chunk[4], chunk[5], chunk[6], 0]) + 1;
-            let height = u32::from_le_bytes([chunk[7], chunk[8], chunk[9], 0]) + 1;
-            Some((width, height))
+            _ => {}
         }
+        pos = end;
+    }
+    None
+}
+
+fn gif_u16(bytes: &[u8], offset: usize) -> Option<u32> {
+    Some(u32::from(u16::from_le_bytes(
+        bytes.get(offset..offset + 2)?.try_into().ok()?,
+    )))
+}
+
+fn gif_skip_subblocks(bytes: &[u8], mut pos: usize) -> Option<usize> {
+    loop {
+        let length = usize::from(*bytes.get(pos)?);
+        pos += 1;
+        if length == 0 {
+            return Some(pos);
+        }
+        bytes.get(pos..pos + length)?;
+        pos += length;
+    }
+}
+
+fn gif_skip_palette(bytes: &[u8], pos: usize, flags: u8) -> Option<usize> {
+    let length = if flags & 0x80 != 0 {
+        3 * (2usize << (flags & 7))
+    } else {
+        0
+    };
+    bytes.get(pos..pos + length)?;
+    Some(pos + length)
+}
+
+fn gif_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+    if !bytes.starts_with(b"GIF87a") && !bytes.starts_with(b"GIF89a") {
+        return None;
+    }
+    let (width, height) = (gif_u16(bytes, 6)?, gif_u16(bytes, 8)?);
+    let mut pos = gif_skip_palette(bytes, 13, *bytes.get(10)?)?;
+    let mut seen_image = false;
+    loop {
+        match *bytes.get(pos)? {
+            0x3b => return (seen_image && pos + 1 == bytes.len()).then_some((width, height)),
+            0x21 => {
+                // Only graphic control, comment and application extensions.
+                // Plain text is another graphic-rendering block; reject it.
+                match *bytes.get(pos + 1)? {
+                    0xf9 if bytes.get(pos + 2) == Some(&4) && bytes.get(pos + 7) == Some(&0) => {
+                        pos += 8;
+                    }
+                    0xfe => pos = gif_skip_subblocks(bytes, pos + 2)?,
+                    0xff if bytes.get(pos + 2) == Some(&11) => {
+                        pos = gif_skip_subblocks(bytes, pos + 2)?
+                    }
+                    _ => return None,
+                }
+            }
+            0x2c if !seen_image => {
+                let left = gif_u16(bytes, pos + 1)?;
+                let top = gif_u16(bytes, pos + 3)?;
+                let frame_width = gif_u16(bytes, pos + 5)?;
+                let frame_height = gif_u16(bytes, pos + 7)?;
+                if !pixels_ok(frame_width, frame_height)
+                    || left + frame_width > width
+                    || top + frame_height > height
+                {
+                    return None;
+                }
+                pos = gif_skip_palette(bytes, pos + 10, *bytes.get(pos + 9)?)?;
+                if !(2..=8).contains(bytes.get(pos)?) || *bytes.get(pos + 1)? == 0 {
+                    return None;
+                }
+                pos = gif_skip_subblocks(bytes, pos + 1)?;
+                seen_image = true;
+            }
+            _ => return None,
+        }
+    }
+}
+
+fn webp_frame_dimensions(kind: &[u8], chunk: &[u8]) -> Option<(u32, u32)> {
+    match kind {
         b"VP8L" if chunk.first() == Some(&0x2f) => {
             let bits = u32::from_le_bytes(chunk.get(1..5)?.try_into().ok()?);
-            Some(((bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1))
+            (bits >> 29 == 0).then_some(((bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1))
         }
-        b"VP8 " if chunk.get(3..6)? == [0x9d, 0x01, 0x2a] => {
+        b"VP8 " if *chunk.first()? & 1 == 0 && chunk.get(3..6)? == [0x9d, 0x01, 0x2a] => {
             let width = u16::from_le_bytes(chunk.get(6..8)?.try_into().ok()?) & 0x3fff;
             let height = u16::from_le_bytes(chunk.get(8..10)?.try_into().ok()?) & 0x3fff;
             Some((u32::from(width), u32::from(height)))
@@ -239,24 +349,52 @@ fn webp_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
     }
 }
 
+fn webp_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+    if bytes.get(..4)? != b"RIFF" || bytes.get(8..12)? != b"WEBP" {
+        return None;
+    }
+    let declared = u32::from_le_bytes(bytes.get(4..8)?.try_into().ok()?) as usize;
+    if declared != bytes.len().checked_sub(8)? {
+        return None;
+    }
+    let mut pos = 12usize;
+    let mut canvas = None;
+    let mut frame = None;
+    while pos < bytes.len() {
+        let kind = bytes.get(pos..pos + 4)?;
+        let length = u32::from_le_bytes(bytes.get(pos + 4..pos + 8)?.try_into().ok()?) as usize;
+        let end = pos.checked_add(8)?.checked_add(length)?;
+        let chunk = bytes.get(pos + 8..end)?;
+        match kind {
+            b"VP8X" if pos == 12 && length == 10 && chunk[0] & 0x02 == 0 => {
+                canvas = Some((
+                    u32::from_le_bytes([chunk[4], chunk[5], chunk[6], 0]) + 1,
+                    u32::from_le_bytes([chunk[7], chunk[8], chunk[9], 0]) + 1,
+                ));
+            }
+            b"VP8X" | b"ANIM" | b"ANMF" => return None,
+            b"VP8 " | b"VP8L" if frame.is_none() => {
+                frame = Some(webp_frame_dimensions(kind, chunk)?)
+            }
+            b"VP8 " | b"VP8L" => return None,
+            _ => {}
+        }
+        pos = end.checked_add(length % 2)?;
+        bytes.get(end..pos)?;
+    }
+    let frame = frame?;
+    if canvas.is_some_and(|size| size != frame) {
+        return None;
+    }
+    Some(frame)
+}
+
 pub(super) fn raster_mime(path: &Path, bytes: &[u8]) -> Option<(&'static str, u64)> {
     let extension = path.extension()?.to_str()?.to_ascii_lowercase();
     let (mime, (width, height)) = match extension.as_str() {
-        "png" if bytes.starts_with(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR") => (
-            "image/png",
-            (
-                u32::from_be_bytes(bytes.get(16..20)?.try_into().ok()?),
-                u32::from_be_bytes(bytes.get(20..24)?.try_into().ok()?),
-            ),
-        ),
+        "png" => ("image/png", png_dimensions(bytes)?),
         "jpg" | "jpeg" => ("image/jpeg", jpeg_dimensions(bytes)?),
-        "gif" if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") => (
-            "image/gif",
-            (
-                u32::from(u16::from_le_bytes(bytes.get(6..8)?.try_into().ok()?)),
-                u32::from(u16::from_le_bytes(bytes.get(8..10)?.try_into().ok()?)),
-            ),
-        ),
+        "gif" => ("image/gif", gif_dimensions(bytes)?),
         "webp" => ("image/webp", webp_dimensions(bytes)?),
         _ => return None,
     };
@@ -350,6 +488,86 @@ mod tests {
     }
 
     #[test]
+    fn rejects_animations_and_incomplete_containers() {
+        for (name, bytes) in [
+            (
+                "a.png",
+                include_bytes!("../../examples/images/animated-check.png").as_slice(),
+            ),
+            (
+                "a.gif",
+                include_bytes!("../../examples/images/animated-check.gif").as_slice(),
+            ),
+            (
+                "a.webp",
+                include_bytes!("../../examples/images/animated-check.webp").as_slice(),
+            ),
+        ] {
+            assert!(
+                raster_mime(Path::new(name), bytes).is_none(),
+                "accepted {name}"
+            );
+        }
+        for (name, bytes) in [
+            (
+                "a.png",
+                include_bytes!("../../examples/images/arkh-sample.png").as_slice(),
+            ),
+            (
+                "a.gif",
+                include_bytes!("../../examples/images/arkh-sample.gif").as_slice(),
+            ),
+            (
+                "a.webp",
+                include_bytes!("../../examples/images/arkh-sample.webp").as_slice(),
+            ),
+        ] {
+            assert!(raster_mime(Path::new(name), &bytes[..bytes.len() - 1]).is_none());
+        }
+    }
+
+    #[test]
+    fn rejects_inconsistent_frame_dimensions() {
+        let mut gif = include_bytes!("../../examples/images/arkh-sample.gif").to_vec();
+        gif[6..8].copy_from_slice(&1u16.to_le_bytes());
+        assert!(gif_dimensions(&gif).is_none());
+
+        let original = include_bytes!("../../examples/images/arkh-sample.webp");
+        let mut webp = original[..12].to_vec();
+        webp.extend_from_slice(b"VP8X\x0a\0\0\0");
+        webp.extend_from_slice(&[0; 10]);
+        webp.extend_from_slice(&original[12..]);
+        let size = (webp.len() - 8) as u32;
+        webp[4..8].copy_from_slice(&size.to_le_bytes());
+        assert!(webp_dimensions(&webp).is_none());
+        webp[24..27].copy_from_slice(&[0x3f, 0x01, 0]);
+        webp[27..30].copy_from_slice(&[0xb3, 0, 0]);
+        assert_eq!(webp_dimensions(&webp), Some((320, 180)));
+    }
+
+    #[test]
+    fn resource_review_fixture_remains_offline_and_embeds_only_static_images() {
+        use crate::renderer::remote_images::RemoteImages;
+        use std::sync::{Arc, Mutex};
+        let input = include_str!("../../examples/resources-review.md");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("examples")
+            .canonicalize()
+            .unwrap();
+        let remote = Arc::new(Mutex::new(RemoteImages::default()));
+        let (html, _) = crate::renderer::render_with_resources(
+            input,
+            Some(LocalImages::new(root.clone(), || true)),
+            Some(Arc::clone(&remote)),
+        );
+        assert!(remote.lock().unwrap().domains().is_empty());
+        assert_eq!(html.matches("src=\"data:image/").count(), 5);
+        let (denied, _) =
+            crate::renderer::render_with_images(input, Some(LocalImages::new(root, || false)));
+        assert!(!denied.contains("src="));
+    }
+
+    #[test]
     fn encodes_bytes_without_html_or_js_characters() {
         for (input, output) in [
             (b"".as_slice(), ""),
@@ -432,11 +650,14 @@ mod tests {
         let root = root.canonicalize().unwrap();
         let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/images");
         symlink(source.join("arkh-sample.png"), root.join("file.png")).unwrap();
-        symlink(source, root.join("linked")).unwrap();
+        symlink(&source, root.join("linked")).unwrap();
+        fs::copy(source.join("arkh-sample.png"), root.join("original.png")).unwrap();
+        fs::hard_link(root.join("original.png"), root.join("hard.png")).unwrap();
         let mut images = LocalImages::new(root.clone(), || true);
         let blocked_file = images.resolve("file.png").is_none();
         let blocked_dir = images.resolve("linked/arkh-sample.png").is_none();
+        let blocked_hard = images.resolve("hard.png").is_none();
         fs::remove_dir_all(root).unwrap();
-        assert!(blocked_file && blocked_dir);
+        assert!(blocked_file && blocked_dir && blocked_hard);
     }
 }

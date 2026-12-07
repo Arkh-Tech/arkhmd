@@ -1,18 +1,34 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "Render Markdown, request the native file picker search rendered text, manage open session documents and confirm a validated web destination in the main window; no generic plugin IPC.",
+  "description": "Render Markdown, request the native file picker, search rendered text, manage open session documents, read and save finite local preferences and Linux graphics profiles, manage bounded recent documents by ID, check and reload the active document by ID, and confirm a validated web destination in the main window; no generic plugin IPC.",
   "windows": [
     "main"
   ],
   "permissions": [
     "allow-render-example",
-    "allow-render-document",
     "allow-open-document-dialog",
     "allow-open-external-link",
     "allow-search-document",
     "allow-list-documents",
     "allow-select-document",
-    "allow-close-document"
+    "allow-close-document",
+    "allow-get-settings",
+    "allow-save-settings",
+    "allow-get-graphics",
+    "allow-save-graphics",
+    "allow-get-recent",
+    "allow-open-recent",
+    "allow-remove-recent",
+    "allow-clear-recent",
+    "allow-set-recent-enabled",
+    "allow-check-document-change",
+    "allow-reload-document",
+    "allow-get-auto-reload",
+    "allow-set-auto-reload",
+    "allow-auto-reload-document",
+    "allow-get-session-restore",
+    "allow-set-session-restore",
+    "allow-checkpoint-session"
   ]
 }

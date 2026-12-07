@@ -22,6 +22,9 @@
       <button id="open-search" type="button" aria-label="Pesquisar no documento" aria-keyshortcuts="Control+F Meta+F" aria-controls="search-panel" aria-expanded="false" disabled title="Pesquisar (Ctrl+F / Cmd+F)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Pesquisar</span></button>
     </div>
     <div class="spacer"></div>
+    <button id="open-settings" class="info-button" type="button" aria-label="Configurações" aria-haspopup="dialog" aria-controls="settings-modal" title="Configurações" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 2.5h5l.6 3 2 .9 2.6-1.5 2.5 4.3-2.4 2v2.2l2.4 2-2.5 4.3-2.6-1.5-2 .9-.6 3h-5l-.6-3-2-.9-2.6 1.5-2.5-4.3 2.4-2v-2.2l-2.4-2 2.5-4.3 2.6 1.5 2-.9z"/><circle cx="12" cy="12.3" r="3"/></svg>
+    </button>
     <button id="open-about" class="info-button" type="button" aria-label="Informações do ArkhMD" title="Informações do ArkhMD">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10v5m0-8h.01"/></svg>
     </button>
@@ -36,7 +39,7 @@
     <main id="viewer" aria-label="Visualizador Markdown">
       <div class="reader-header">
         <div class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></svg><div><strong id="document-name" dir="auto">Boas-vindas</strong><small id="document-meta">welcome.md · documento incorporado</small></div></div>
-        <span class="read-only"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg><span>Somente leitura</span></span>
+        <div class="reader-actions"><button id="reload-document" class="icon-button" type="button" aria-label="Recarregar documento" title="Recarregar documento" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button><span class="read-only"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg><span>Somente leitura</span></span></div>
       </div>
       <section id="search-panel" class="search-panel" role="search" aria-label="Pesquisar no documento" hidden>
         <input id="search-query" type="search" autocomplete="off" spellcheck="false" maxlength="256" placeholder="Pesquisar no documento…" aria-label="Texto a pesquisar">
@@ -47,7 +50,16 @@
           <button id="close-search" type="button" class="icon-button" aria-label="Fechar pesquisa" title="Fechar (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
         </div>
       </section>
+      <section id="reload-banner" class="reload-banner" aria-label="Alteração externa" hidden>
+        <p id="reload-message" role="status" aria-live="polite"></p>
+        <div class="reload-actions"><button id="reload-ignore" type="button">Ignorar</button><button id="reload-confirm" type="button">Recarregar</button></div>
+      </section>
       <div id="document-error" class="document-error" role="alert" hidden></div>
+      <section id="recent-panel" aria-labelledby="recent-title" hidden>
+        <div class="recent-heading"><h2 id="recent-title">Documentos recentes</h2><button id="recent-clear" type="button" disabled>Limpar histórico</button></div>
+        <p id="recent-status" role="status" aria-live="polite">Carregando histórico…</p>
+        <ul id="recent-list" aria-label="Documentos recentes"></ul>
+      </section>
       <div id="reading-surface" class="reading-surface">
         <article id="loading" class="document" aria-live="polite">
           <div class="eyebrow"><span class="dot"></span> MOTOR MARKDOWN</div>
@@ -58,7 +70,7 @@
     </main>
   </div>
   <footer class="statusbar">
-    <span class="status-state"><span class="dot"></span> <span id="document-status" role="status">Preparando Markdown</span></span>
+    <span class="status-state"><span class="dot"></span> <span id="document-status" role="status">Preparando Markdown</span><span id="preferences-footer-status" role="status" aria-live="polite"></span></span>
     <div class="status-right-group">
       <span class="status-right">Markdown <span class="status-sep">·</span> ArkhMD 0.1.0</span>
       <div class="status-zoom-group" role="group" aria-label="Tamanho do texto">
@@ -91,6 +103,74 @@
         <p class="about-copyright">© 2026 Arkh-Tech</p>
       </div>
       <button id="close-about" class="modal-primary-action" type="button">Fechar</button>
+    </section>
+  </div>
+  <div id="settings-modal" class="modal-backdrop" hidden>
+    <section class="modal-card settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title" aria-describedby="settings-description">
+      <header class="settings-header">
+        <div><p class="settings-kicker">ARKHMD · PREFERÊNCIAS</p><h2 id="settings-title">Configurações</h2><p id="settings-description">Personalize sua experiência de leitura.</p></div>
+        <button id="close-settings-icon" class="modal-icon-close" type="button" aria-label="Fechar configurações" title="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </header>
+      <div class="settings-body">
+        <nav class="settings-nav" aria-label="Categorias de configurações">
+          <button type="button" data-settings-section="general" aria-controls="settings-general" aria-pressed="false">Geral</button>
+          <button type="button" data-settings-section="appearance" aria-controls="settings-appearance" aria-pressed="true">Aparência</button>
+          <button type="button" data-settings-section="reading" aria-controls="settings-reading" aria-pressed="false">Leitura</button>
+          <button type="button" data-settings-section="documents" aria-controls="settings-documents" aria-pressed="false">Documentos</button>
+          <button type="button" data-settings-section="performance" aria-controls="settings-performance" aria-pressed="false">Desempenho</button>
+        </nav>
+        <div class="settings-content">
+          <section id="settings-general" aria-labelledby="settings-general-title" hidden>
+            <h3 id="settings-general-title">Geral</h3><p>Informações da aplicação.</p>
+            <dl class="settings-facts"><div><dt>Versão</dt><dd>0.1.0</dd></div><div><dt>Modo de uso</dt><dd>Somente leitura</dd></div></dl>
+          </section>
+          <section id="settings-appearance" aria-labelledby="settings-appearance-title">
+            <h3 id="settings-appearance-title">Aparência</h3><p>Escolha um dos quatro temas do ArkhMD.</p>
+            <fieldset class="settings-theme-fieldset"><legend>Tema do aplicativo</legend><div class="settings-theme-grid">
+              <label class="settings-theme-option" data-preview-theme="arkh-dark"><span class="settings-theme-preview" aria-hidden="true"><span class="preview-sidebar"></span><span class="preview-reader"><i></i><i></i><i></i><i></i></span></span><span class="settings-theme-label"><input type="radio" name="settings-theme" value="arkh-dark" checked> Arkh Dark</span></label>
+              <label class="settings-theme-option" data-preview-theme="arkh-light"><span class="settings-theme-preview" aria-hidden="true"><span class="preview-sidebar"></span><span class="preview-reader"><i></i><i></i><i></i><i></i></span></span><span class="settings-theme-label"><input type="radio" name="settings-theme" value="arkh-light"> Arkh Light</span></label>
+              <label class="settings-theme-option" data-preview-theme="charm-dark"><span class="settings-theme-preview" aria-hidden="true"><span class="preview-sidebar"></span><span class="preview-reader"><i></i><i></i><i></i><i></i></span></span><span class="settings-theme-label"><input type="radio" name="settings-theme" value="charm-dark"> Charm Dark</span></label>
+              <label class="settings-theme-option" data-preview-theme="charm-light"><span class="settings-theme-preview" aria-hidden="true"><span class="preview-sidebar"></span><span class="preview-reader"><i></i><i></i><i></i><i></i></span></span><span class="settings-theme-label"><input type="radio" name="settings-theme" value="charm-light"> Charm Light</span></label>
+            </div></fieldset>
+          </section>
+          <section id="settings-reading" aria-labelledby="settings-reading-title" hidden>
+            <h3 id="settings-reading-title">Leitura</h3><p>Ajuste o tamanho do texto, sem alterar o tamanho da interface.</p>
+            <div class="settings-zoom-header"><label for="settings-zoom">Tamanho do texto</label><output id="settings-zoom-value" for="settings-zoom">100%</output></div>
+            <input id="settings-zoom" type="range" min="80" max="160" step="10" value="100">
+            <div class="settings-zoom-labels" aria-hidden="true"><span>80%</span><span>160%</span></div>
+            <div class="settings-reading-preview" data-preview-zoom="100"><strong>Prévia de leitura</strong><p>Seus documentos. Sem distrações.</p><code>cargo check --locked</code></div>
+            <button id="settings-reset-zoom" type="button">Restaurar 100%</button>
+          </section>
+          <section id="settings-documents" aria-labelledby="settings-documents-title" hidden>
+            <h3 id="settings-documents-title">Documentos</h3>
+            <label class="recent-option"><input id="recent-enabled" type="checkbox" disabled> Manter documentos recentes</label>
+            <p>Até 20 caminhos ficam armazenados somente neste computador. Desativar limpa o histórico; não exclui arquivos.</p>
+            <button id="settings-recent-clear" type="button" disabled>Limpar histórico</button>
+            <p id="settings-recent-status" role="status" aria-live="polite">Carregando histórico…</p>
+            <h4>Alterações externas</h4>
+            <label class="recent-option"><input id="auto-reload-enabled" type="checkbox" disabled> Recarregar automaticamente</label>
+            <p>O documento ativo é verificado a cada três segundos enquanto o leitor está disponível. Por padrão, apenas avisa. Imagens e HTML incorporado exigem recarga manual; nenhuma autorização de recursos é concedida automaticamente.</p>
+            <p id="auto-reload-status" role="status" aria-live="polite">Carregando preferência de recarga…</p>
+            <h4>Sessão de leitura</h4>
+            <label class="recent-option"><input id="session-restore-enabled" type="checkbox" disabled> Restaurar documentos ao iniciar</label>
+            <p>Opcional. Guarda caminhos, ordem, documento ativo e posição aproximada neste computador. Ao restaurar, as imagens ficam bloqueadas até recarga manual. Desativar apaga a sessão salva; o histórico é independente.</p>
+            <p id="session-restore-status" role="status" aria-live="polite">Carregando preferência de sessão…</p>
+            <button id="session-restore-retry" type="button" hidden>Tentar salvar a sessão novamente</button>
+          </section>
+          <section id="settings-performance" aria-labelledby="settings-performance-title" hidden>
+            <h3 id="settings-performance-title">Desempenho</h3><p>Compatibilidade gráfica Linux (WebKitGTK).</p>
+            <dl class="settings-facts graphics-facts"><div><dt>Ambiente atual</dt><dd id="graphics-active">—</dd></div><div><dt>Perfil salvo</dt><dd id="graphics-saved">—</dd></div></dl>
+            <fieldset id="graphics-options" class="graphics-options" disabled><legend>Perfil para a próxima inicialização</legend>
+              <label class="graphics-option"><input type="radio" name="graphics-mode" value="system" checked><span><strong>Padrão do sistema</strong><small>Remove os dois contornos gráficos do WebKitGTK.</small></span></label>
+              <label class="graphics-option"><input type="radio" name="graphics-mode" value="dmabuf"><span><strong>Compatibilidade DMA-BUF</strong><small>Desativa o renderizador DMA-BUF.</small></span></label>
+              <label class="graphics-option"><input type="radio" name="graphics-mode" value="compositing"><span><strong>Compatibilidade avançada</strong><small>Desativa a composição acelerada.</small></span></label>
+            </fieldset>
+            <button id="graphics-apply" type="button" disabled>Salvar perfil gráfico</button>
+            <p id="graphics-status" role="status" aria-live="polite">Carregando perfil gráfico…</p>
+          </section>
+        </div>
+      </div>
+      <footer class="settings-footer"><div><p id="preferences-status" role="status" aria-live="polite">Carregando preferências…</p><button id="preferences-retry" type="button" hidden>Tentar novamente</button></div><button id="close-settings" type="button" class="modal-primary-action">Fechar</button></footer>
     </section>
   </div>
 </body>

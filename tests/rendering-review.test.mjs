@@ -61,9 +61,9 @@ test('advanced presentation retains the exact reader CSP and narrow application 
   assert.deepEqual(config.app.security.capabilities, ['main']);
   const capability = JSON.parse(read('src-tauri/capabilities/main.json'));
   assert.deepEqual(capability.windows, ['main']);
-  assert.deepEqual([...capability.permissions].sort(), ['allow-render-example', 'allow-render-document',
+  assert.deepEqual([...capability.permissions].sort(), ['allow-render-example',
     'allow-open-document-dialog', 'allow-open-external-link', 'allow-search-document',
-    'allow-list-documents', 'allow-select-document', 'allow-close-document'].sort());
+    'allow-list-documents', 'allow-select-document', 'allow-close-document', 'allow-get-settings', 'allow-save-settings', 'allow-get-graphics', 'allow-save-graphics', 'allow-get-recent', 'allow-open-recent', 'allow-remove-recent', 'allow-clear-recent', 'allow-set-recent-enabled', 'allow-check-document-change', 'allow-reload-document', 'allow-get-auto-reload', 'allow-set-auto-reload', 'allow-auto-reload-document', 'allow-get-session-restore', 'allow-set-session-restore', 'allow-checkpoint-session'].sort());
 });
 
 test('combined review fixture exercises the previously separate rendering features', () => {

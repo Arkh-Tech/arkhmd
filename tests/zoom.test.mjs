@@ -74,6 +74,16 @@ test('zoom controls and shortcuts target only the attached reader, retaining sca
     const frame = new Frame(first);
     zoom.attach(frame);
     assert.equal(first.documentElement.dataset.readerZoom, '100');
+    for (const invalid of [NaN, Infinity, 79, 85, 160.1, 170, '120']) assert.equal(zoom.setValue(invalid), false);
+    assert.equal(zoom.getValue(), 100);
+    // Trusted settings can change the scale while ordinary shortcuts are guarded.
+    allowed = false;
+    assert.equal(zoom.setValue(150), true);
+    assert.equal(first.documentElement.dataset.readerZoom, '150');
+    native('out');
+    assert.equal(zoom.getValue(), 150);
+    assert.equal(zoom.setValue(100), true);
+    allowed = true;
     click('zoom-in');
     assert.equal(first.documentElement.dataset.readerZoom, '110');
     assert.equal(first.scrollingElement.scrollTop, 500);
