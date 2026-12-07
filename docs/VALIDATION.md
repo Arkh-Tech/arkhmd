@@ -480,3 +480,7 @@ Executar validação comum e os cinco testes Rust ignorados com filtro `stress` 
 ## Etapa 08.8 — Revisão consolidada
 
 O responsável confirmou por captura os cinco testes stress release V55 e duas amostragens desktop. A revisão V56 é documental, com 108 Node e 18 Python aprovados e TypeScript global 5.8.3; sem Cargo/rustfmt/WebKitGTK disponíveis. O roteiro integrado `docs/QUALIFICATION.md` separa confirmação por evidência de validações ainda necessárias. Executar a suíte integral, teste opt-in, build release e homologação nativa antes de declarar o produto pronto. Não presumir que os 88 testes filtrados pelo comando stress passaram.
+
+## Etapa 09.6 — Integração contínua
+
+A configuração e os limites do CI estão em [CI.md](CI.md). Conferir os três jobs de validação e os dois de auditoria após definir `ARKHMD_CI_RUST_TOOLCHAIN` no repositório. A validação local permanece `bash scripts/validate.sh --no-run`, mais a suíte Python no Linux. Não considerar execução estática dos workflows como evidência de build hospedado.

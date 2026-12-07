@@ -45,3 +45,27 @@ npm run desktop:build
 - **Plataformas:** homologação Linux integral e Windows/macOS, empacotamento, associações, assinatura e distribuição na etapa 10 conforme planejamento e autorização. Bundle permanece desativado; não declarar release pronto.
 
 A etapa 08 pode ser encerrada como implementação revisada, com pendências rastreadas. Antes de distribuir, exigir validação integral registrada, auditoria de dependências e licenças, testes nativos por plataforma suportada e revisão/aceitação explícita dos riscos restantes. Falhas de segurança ou estabilidade impeditivas devem ser corrigidas antes da publicação. A autorização de continuar para a etapa 09 não equivale à autorização de publicar.
+
+## Continuidade 09.1
+
+Inventário, auditorias locais e resolução 09.1.1/V58 registrados em [DEPENDENCIES.md](DEPENDENCIES.md). Em 2026-12-07, as auditorias posteriores às correções não reportaram vulnerabilidades; permanecem cinco avisos Rust de manutenção. Confirmar validação integral, stress, benchmark e regressões de segurança após a alteração de Ammonia, Pulldown-cmark e serde_json. Avaliar avisos residuais, dependências nativas e licenças; homologação por plataforma continua requisito de distribuição. A evidência V55/V56 não comprova o comportamento com as novas versões.
+
+## Continuidade 09.2
+
+Índice preliminar e coletor de evidências disponíveis em [LICENSES.md](LICENSES.md). Coleta real recebida e triada: 496 registros, 862 arquivos conferidos, 34 pacotes sem candidatos. Complementar lacunas, revisar licenças e avisos de gramáticas Syntect, helpers JS, recursos e bibliotecas nativas, e incluir os textos exigidos nos artefatos finais continuam critérios de distribuição. Não homologar automaticamente nem publicar.
+
+## Continuidade 09.3
+
+Referência de arquitetura vigente em [ARCHITECTURE.md](ARCHITECTURE.md), contrato dos 24 comandos em [IPC.md](IPC.md) e fluxo de contribuição em [CONTRIBUTING.md](../CONTRIBUTING.md). A revisão documental não modifica nem homologa o runtime. Validação Rust pós-atualização 09.1.1 e revisão de licenças por artefato continuam pendentes.
+
+## Continuidade 09.4
+
+Manuais [PT-BR](USER-GUIDE.pt-BR.md) e [EN](USER-GUIDE.en.md), com interface atual em português e limites de compatibilidade explícitos. Abrir cada arquivo no ArkhMD, verificar sumário, âncora, pesquisa, cópia do bloco Rust, alertas, detalhes e quatro temas; nenhuma imagem ou rede necessária. Conferir rótulos, atalhos e comportamento de preferências na janela nativa. Documentação não substitui homologação, não traduz a interface e não autoriza distribuição. Pendências de 09.1.1 e 09.2 preservadas.
+
+## Continuidade 09.5
+
+READMEs bilíngues atualizados para apresentação do produto, com ícone vigente, badges locais, recursos e limitações reais, histórico V61 arquivado e captura nativa histórica 08.5 identificada. Galeria atual dos quatro temas pendente conforme [roteiro de mídia](media/README.md). Revisar apresentação e imagens antes de distribuir. Não presumir homologação Rust pós-09.1.1, revisão jurídica final, publicação ou compatibilidade Windows/macOS.
+
+## Continuidade 09.6
+
+Workflows de [CI](CI.md) entregues para Ubuntu, Windows e macOS; RustSec e npm separados, com agendamento semanal na branch padrão. Configurar versão exata de Rust aprovada pelo responsável e validar os cinco jobs antes de considerar CI operacional. Sem evidência de execução hospedada nesta entrega. CI headless não substitui homologação desktop, benchmark/stress ignorados, testes de rede controlada ou revisão de licenças por artefato. Manter pendências anteriores e bundle inativo.

@@ -10,7 +10,14 @@
     "dev": "cargo tauri dev",
     "dev:local": "npm run build && cargo run --manifest-path src-tauri/Cargo.toml --locked --features custom-protocol",
     "dev:linux:compat": "WEBKIT_DISABLE_COMPOSITING_MODE=1 cargo tauri dev",
-    "desktop:build": "cargo tauri build --no-bundle"
+    "desktop:build": "cargo tauri build --no-bundle",
+    "deps:inventory": "python3 scripts/dependency_inventory.py",
+    "licenses:collect": "python3 scripts/collect_licenses.py",
+    "audit:rust": "cargo audit --file src-tauri/Cargo.lock",
+    "audit:npm": "npm audit --package-lock-only --ignore-scripts --include=dev",
+    "clean:debug": "cargo clean --manifest-path src-tauri/Cargo.toml --profile dev --target-dir src-tauri/target",
+    "clean:all": "cargo clean --manifest-path src-tauri/Cargo.toml --target-dir src-tauri/target",
+    "size": "bash scripts/project-size.sh"
   },
   "dependencies": { "@tauri-apps/api": "2.13.0" },
   "devDependencies": { "typescript": "5.8.3" }

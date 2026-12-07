@@ -61,7 +61,16 @@
 | 08.6 | Segurança de arquivos e imagens | Reforço de metadados, raster estático e política remota entregue; testes Rust e homologação pendentes |
 | 08.7 | Documentos grandes e extremos | 5/5 stress Rust aprovados no Arch; duas coletas desktop recebidas; série de cinco ciclos e demais testes nativos pendentes |
 | 08.8 | Revisão e homologação | Evidências consolidadas em V56; validação integral e riscos residuais registrados em docs/QUALIFICATION.md |
-| 09 | Documentação, licenças, CI e auditoria | Planejada |
+| 09 | Documentação, licenças, CI e auditoria | Iniciada |
+| 09.1 | Inventário e auditoria de dependências | Inventário e auditorias locais recebidos; revisão de dependências do SO pendente |
+| 09.1.1 | Atualização controlada de segurança | Três versões corrigidas confirmadas no ZIP; nenhuma vulnerabilidade reportada nas novas auditorias; cinco avisos de manutenção; validação pós-atualização pendente |
+| 09.2 | Licenças e atribuições de terceiros | Coleta real e triagem concluídas; 34 lacunas e revisão de distribuição pendentes |
+| 09.3 | Documentação técnica | Referência vigente, contrato IPC e contribuição entregues |
+| 09.4 | Manual do usuário PT-BR/EN | Manuais entregues; revisão de leitura nativa pendente |
+| 09.5 | README e apresentação | READMEs bilíngues, identidade e captura histórica entregues; galeria nativa atual pendente |
+| 09.6 | Automação de testes e CI | Workflows entregues; configurar toolchain e confirmar primeira execução hospedada |
+| 09.7 | Privacidade e segurança | Planejada |
+| 09.8 | Preparação para distribuição | Planejada |
 | 10 | Homologação Linux/Windows/macOS, empacotamento e primeira release | Planejada |
 
 Painel de documentos substitui abas horizontais na etapa 05.3 (planejamento V2). Pós-MVP: impressão, PDF, Mermaid e matemática, somente mediante autorização. A execução do exemplo foi confirmada no Arch Linux; abertura nativa e imagens confirmadas pelo responsável no Arch; integração OS pendente de homologação. Edição fora do escopo.

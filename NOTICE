@@ -1,5 +1,8 @@
 ArkhMD
 Copyright 2026 Arkh-Tech
 
-Initial project source code is distributed under the Apache License, Version 2.0.
-Third-party dependencies retain their own licenses. Dependency resolution and distribution attribution review are pending.
+ArkhMD's own source code is licensed under the Apache License, Version 2.0.
+Third-party components retain their respective licenses and notices.
+See THIRD_PARTY_LICENSES.md and docs/LICENSES.md for the preliminary inventory
+and review process. The complete distribution attribution set is pending;
+this NOTICE does not replace the original notices of third-party components.

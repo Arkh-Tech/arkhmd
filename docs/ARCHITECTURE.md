@@ -1,4 +1,118 @@
-# Arquitetura inicial
+# Arquitetura do ArkhMD — referência vigente
+
+**Produto 0.1.0 · etapa 09.3 · padrão V60.** Esta primeira parte descreve o código atual. O histórico ao final preserva as decisões de cada incremento; onde houver divergência, prevalecem o código, os manifestos e as regras vigentes de `AGENTS.md`. Não confundir uma implementação descrita com homologação nativa ou certificação de segurança.
+
+## 1. Visão geral e fronteiras
+
+O ArkhMD é um leitor desktop somente leitura, sem contas, servidor próprio, editor, banco de dados ou telemetria. Rust controla arquivos, recursos, políticas, estado e persistência. Tauri integra o sistema operacional e fornece a WebView; TypeScript confiável coordena IPC e apresentação. A área de leitura é HTML sanitizado em um iframe **sem scripts**. Não há framework JavaScript.
+
+```text
+Sistema operacional ──► Entrada e validação Rust ──► Renderer + sanitização
+                              │                           │
+                              └── Consentimentos ────────┘
+                                                          │
+                                                          ▼
+Interface confiável ◄── IPC específico main ◄────── Sessão Rust
+        │                        │
+        ▼                        ▼
+Iframe HTML sem scripts    Stores locais Rust
+```
+
+As setas representam fluxos lógicos, não permissões gerais. Não existe acesso IPC autorizado ao conteúdo Markdown; a janela principal usa módulos ESM da API Tauri. A configuração mantém `withGlobalTauri: false`, `devtools: false` e capability `main` com 24 comandos específicos. O iframe tem `sandbox="allow-same-origin"` para permitir ao pai confiável operar o DOM; não acrescentar `allow-scripts`. A CSP do leitor bloqueia rede e scripts, permitindo apenas imagens `data:` produzidas pelo Rust e estilos locais. A CSP da janela principal e os hooks Rust de navegação complementam o isolamento. Ver [SECURITY.md](SECURITY.md) e [IPC.md](IPC.md).
+
+## 2. Mapa de módulos
+
+Caminhos Rust relativos a `src-tauri/src/`:
+
+| Módulo | Responsabilidade |
+|---|---|
+| `main.rs`, `lib.rs` | Perfil gráfico antes da inicialização, builder Tauri, estado gerenciado, menus, plugins, eventos e handlers |
+| `startup.rs`, `native_open.rs`, `drop_file.rs` | Entrada inicial, instância única, Finder, menu/seletor, drop, leitura e consentimentos, abertura/recarga em sessão |
+| `file_guard.rs`, `file_stamp.rs`, `document.rs` | Validação de arquivos, identidade/metadata, extensão, UTF-8, limites e entrada do renderer |
+| `renderer/mod.rs`, `renderer/alerts.rs`, `renderer/anchors.rs` | Parser, checklists estáticos, alertas, IDs de títulos e produção de HTML |
+| `renderer/highlight.rs`, `renderer/security.rs` | Realce limitado Syntect, sanitização Ammonia, atributos e estilos finitos |
+| `renderer/local_images.rs`, `renderer/remote_images.rs` | Escopos locais, raster, DNS/HTTP controlado e conversão de imagens autorizadas |
+| `renderer/external_links.rs`, `native_links.rs`, `navigation.rs` | Validação/normalização, catálogo de links, confirmação de abertura e bloqueio de navegação indevida |
+| `session.rs`, `session_commands.rs` | Documentos em memória, IDs, ordem, seleção, orçamento e snapshots |
+| `search.rs` | Pesquisa literal em blocos, offsets UTF-16 e limite de resultados |
+| `settings.rs`, `settings/graphics.rs`, `settings_commands.rs` | Store, preferências finitas e compatibilidade gráfica Linux |
+| `settings/recent.rs`, `recent_commands.rs` | Histórico MRU, IDs e abertura por ID |
+| `settings/reload.rs`, `reload_commands.rs`, `auto_reload_commands.rs` | Preferência opt-in, detecção heurística, recarga manual/automática |
+| `settings/reading_session.rs`, `reading_session_commands.rs` | Sessão persistente opcional e checkpoints validados |
+| `document/performance.rs`, `document/stress.rs`, `session/performance.rs`, `session/stress.rs` | Ensaios Rust opt-in, não lógica de produção |
+
+Caminhos frontend relativos a `src/`:
+
+| Módulo | Responsabilidade |
+|---|---|
+| `main.ts` | Orquestra inicialização, busy/modal, commit do leitor, sincronização de snapshots e descarte de controladores |
+| `index.html`, `styles.css`, `viewer.html`, `viewer.css`, `themes/`, `assets/` | Estrutura confiável, template scriptless, estilos e recursos locais |
+| `components/document.ts`, `components/outline.ts` | Validação de respostas, template inerte, estilos finitos, tabelas roláveis, sumário e geometria |
+| `components/documents.ts`, `components/reading-state.ts` | Sidebar, IDs, estado visual temporário de rolagem/details/pesquisa |
+| `components/search.ts`, `components/code-copy.ts`, `components/external-links.ts` | Destaque DOM, overlay de cópia e observação de fragmentos; sem executar conteúdo |
+| `components/themes.ts`, `components/zoom.ts`, `components/settings-ui.ts` | Temas, escala tipográfica, modal e foco |
+| `components/preferences.ts`, `components/graphics.ts`, `components/recent.ts` | Transporte tipado/validação de respostas e feedback |
+| `components/reload.ts`, `components/reload-preference.ts`, `components/session-restore.ts` | Agendamento, feedback de recarga e checkpoints |
+| `components/files.ts` | Helpers legados de leitura/validação frontend, cobertos por testes; não usados no fluxo nativo atual |
+
+`src-tauri/build.rs` declara os comandos; `src-tauri/capabilities/main.json` e `src-tauri/permissions/autogenerated/` definem a superfície declarada. Não usar `components/files.ts` para reintroduzir uma rota de abertura via texto. `scripts/build.mjs` compila com TypeScript local, copia os assets e usa `scripts/vendor-tauri.mjs` para preparar módulos oficiais da API em `dist/vendor/tauri/`. `dist/` é gerado, não fonte editável.
+
+## 3. Fluxo de abertura e renderização
+
+1. `startup.rs` interpreta um único caminho explícito (ou restauração opcional sem argumento); `native_open.rs` recebe a escolha pelo diálogo, e `drop_file.rs` recebe caminhos dos eventos nativos. A instância secundária encaminha o pedido à primeira. Nenhum caminho de abertura é aceito do frontend.
+2. `drop_file.rs` serializa operações e lê um arquivo regular com tamanho limitado, verificando metadados do caminho e do handle, extensão, UTF-8 e NUL. A identidade canônica é usada para selecionar entradas existentes; não é garantia contra corridas de filesystem. Seleção de snapshot existente não refaz a leitura.
+3. Uma abertura nova ou recarga manual usa `render_native`: descoberta inerte de imagens remotas com o mesmo sanitizer, sem DNS/HTTP/leitura de imagens locais; consentimento remoto separado, eventual download Rust, depois renderização final com escopos autorizados. O consentimento local é solicitado sob demanda na resolução de imagens. Negar recursos não impede a leitura textual. A restauração automática não usa esses escopos; recarga automática recusa imagens e HTML bruto.
+4. `document::render_selected_with_resources` valida texto, retira BOM inicial e chama `renderer::render_with_resources`. Pulldown-cmark habilita tabelas, tachado, checklists e GFM; não habilita wikilinks. Eventos de checklist viram símbolos, alertas recebem HTML constante, âncoras recebem IDs finitos. O iterador de realce Syntect evita um segundo vetor integral e preserva o fallback. `html::push_html` gera HTML intermediário, e `security::sanitize` aplica Ammonia, filtro de CSS/URLs e escopos de imagens. A saída é `(HTML sanitizado, catálogo de URLs)`; `document.rs` limita o HTML final a 16 MiB, não o pico de memória durante o processamento.
+5. O Rust insere ou substitui um snapshot sob guarda, sem clonar o conteúdo apenas para confirmar sucesso. O evento `arkhmd-native-drop` envia sinal de mudança ou erro escapado; o frontend busca a sessão. Em startup, `render_example` retorna somente aviso opcional e `list_documents` fornece o HTML ativo (ou boas-vindas), evitando transferência redundante.
+6. `main.ts` prepara um iframe oculto apontando a `viewer.html`; `document.ts` insere somente o HTML sanitizado em template inerte dentro do iframe e troca estilos permitidos por classes locais. O pai constrói sumário por textContent e envolve tabelas em contêineres roláveis. Após preparação bem-sucedida, descarta o leitor anterior, liga pesquisa/zoom/cópia/links e restaura estado visual aproximado. Em falha de preparação, preserva a apresentação anterior; commit Rust e commit DOM não são uma transação única.
+
+## 4. Estado, concorrência e ciclo de vida
+
+`Session` (mutex sobre `Documents`) é autoridade de identidade, ordem e ativo. Cada entrada guarda caminho canônico, nome, HTML, catálogo, metadata e progresso. IDs u32 não são caminhos e não se reutilizam durante a instância; snapshot transmite apenas a lista de ID/nome e o conteúdo ativo. Seleção aceita no Rust não prova que a WebView já exibiu o documento. A sessão limita 64 entradas e 64 MiB lógicos (caminhos, nomes, HTML e URLs); não é limite de RSS. Fechar libera o orçamento lógico, não garante devolução imediata de memória ao SO. Boas-vindas não ocupam a sessão.
+
+O frontend mantém apenas estados de apresentação por ID, não uma segunda sessão de HTML: rolagem, pesquisa e details. Ao mudar de documento, invalida trabalho antigo, remove observadores e timers, restaura estado proporcionalmente quando necessário. Os controles de cópia ficam no pai confiável, até 1000 blocos, com atualização adaptativa (fallback 150 ms) e checagem de clique/slot ativo. Links externos usam fragmentos e catálogo Rust, observados a cada 120 ms quando há links; confirmar cada destino em diálogo nativo. A pesquisa Rust recebe blocos de texto do DOM, retorna posições UTF-16 e truncamento; marcação e rolagem são apresentação. Monitoramento por metadata roda a cada 3 s com documento ativo/visível, sem leitura de conteúdo nessa consulta; recarga automática tenta uma vez por transição/reset. Checkpoints de sessão usam progresso inteiro 0–1000, em transições e a cada 2 s quando disponível. A guarda Rust evita mutações concorrentes; as guardas do frontend não substituem validação nativa.
+
+## 5. Persistência e privacidade
+
+Arquivos versionados no diretório `app_config_dir` do identificador `br.com.arkhtech.arkhmd` (Linux normalmente `~/.config/br.com.arkhtech.arkhmd/`). Nenhum caminho de configuração é recebido por IPC.
+
+| Arquivo | Conteúdo e padrão |
+|---|---|
+| `settings.conf` | Tema Arkh Dark, zoom 100% (80–160 em passos de 10) |
+| `graphics.conf` | Linux: perfil salvo opcional, ambiente herdado sem preferência |
+| `recent.conf` | Histórico MRU até 20 caminhos, inicialmente ativo; limpar/desativar remove registros |
+| `reload.conf` | Recarga automática, padrão false |
+| `session.conf` | Restauração opt-in, ordem, caminhos, ativo e progresso aproximado; padrão false |
+
+A gravação usa temporário exclusivo, sincronização e rename, com validação e recusa de versões inválidas/futuras; não é garantia contra corrida local ou perda de energia. Não persistir HTML, pesquisas, details ou autorizações de imagens. Histórico e sessão são independentes; a lista de recentes transmite nome e pasta para exibição, mas abrir exige ID. Desativar restauração requer confirmação de gravação; em erro o disco pode permanecer com a política anterior. Abertura explícita a frio tem precedência sobre restauração; recuperação parcial omite arquivos indisponíveis. Ver [SETTINGS.md](SETTINGS.md) e [LINUX-GRAPHICS.md](LINUX-GRAPHICS.md).
+
+## 6. Limites e responsabilidades de segurança
+
+| Área | Limite/controle vigente |
+|---|---|
+| Markdown | 2 MiB UTF-8; NUL recusado; BOM opcional |
+| HTML final | 16 MiB após sanitização |
+| Sessão | 64 documentos; 64 MiB lógicos |
+| Pesquisa | 4 MiB de texto Rust, 100 mil blocos, 256 escalares de consulta, 1000 resultados |
+| Imagem individual | 2 MiB; lado até 8192; 16 milhões de pixels declarados |
+| Imagens locais | 32 referências, 6 MiB agregados, 40 milhões de pixels |
+| Imagens remotas | 8 referências/URLs distintas, 3 MiB recebidos e 3 MiB incorporados, 20 milhões de pixels incorporados |
+| Rede de imagens | HTTPS/443, DNS após consentimento, IPv4 verificado e fixado, TLS, sem proxy/redirecionamentos; orçamento de download 20 s |
+| Links externos | HTTP/HTTPS validado, catálogo de até 128 destinos; confirmação nativa |
+
+Raster permitido: PNG, JPEG, GIF e WebP estáticos, com pré-filtros estruturais/dimensões. Animações, SVG e data URLs fornecidas pelo documento são recusados. O sanitizer mantém somente propriedades CSS finitas e remove scripts, handlers, navegação ativa e atributos não autorizados. O leitor não é uma sandbox de filesystem; corridas, montagens, roteamento atípico, falhas de decodificador e entradas patológicas continuam riscos. Os limites não garantem tempo rígido, PSS/RSS ou ausência de DoS. Consulte [SECURITY.md](SECURITY.md), [STRESS.md](STRESS.md) e [QUALIFICATION.md](QUALIFICATION.md).
+
+## 7. Build e validação
+
+Versões efetivas em `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `package.json`, `package-lock.json` e `AGENTS.md`: Rust edition 2024; Tauri 2.13.0; Pulldown-cmark 0.13.6; Ammonia 4.2.5; Syntect 5.3.0; serde_json transitivo 1.0.157; TypeScript 5.8.3. Não atualizar dependências ou toolchain sem autorização. O bundle continua desativado. Linux KDE/Wayland tem contornos gráficos opt-in, não uma configuração obrigatória para todas as máquinas; Windows/macOS ainda exigem homologação. Consulte [CONTRIBUTING.md](../CONTRIBUTING.md), [VALIDATION.md](VALIDATION.md), [PERFORMANCE.md](PERFORMANCE.md), [DEPENDENCIES.md](DEPENDENCIES.md) e [LICENSES.md](LICENSES.md). Não publicar antes dos critérios de qualificação.
+
+---
+
+## Histórico de arquitetura (etapas 01–08.6)
+
+**Registro histórico, não referência de API vigente.** Os comandos, versões e comportamentos abaixo são os de cada entrega. Em especial, `render_document` foi removido em 08.5; `render_example` retorna aviso, não HTML, desde 08.3; as versões do parser e sanitizer mudaram em 09.1.1. Use a seção vigente e [IPC.md](IPC.md) para implementar alterações novas.
+
+### Arquitetura inicial
 
 Etapa 01: `src/index.html` apresenta apenas conteúdo estático confiável; `src/main.ts` controla temas e navegação. `src/components/themes.ts` valida temas permitidos. `scripts/build.mjs` compila TypeScript e copia recursos locais para `dist/`. O Tauri carrega a interface; `src-tauri/src/main.rs` chama `lib.rs`, que inicializa a aplicação. Não existem comandos customizados, leitura de documentos, plugin de filesystem ou acesso à rede de documentos. As permissões de frontend estão vazias.
 

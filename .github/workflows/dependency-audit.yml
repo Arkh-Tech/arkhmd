@@ -1,0 +1,61 @@
+name: ArkhMD dependency audit
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 7 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rustsec:
+    name: RustSec audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CARGO_INCREMENTAL: '0'
+      ARKHMD_CI_RUST_TOOLCHAIN: ${{ vars.ARKHMD_CI_RUST_TOOLCHAIN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup approved Rust toolchain
+        run: bash scripts/ci-rust.sh
+      - name: Install external audit tool (runner only)
+        run: |
+          cargo install cargo-audit --version '=0.23.0' --locked
+          cargo audit --version
+      - name: Audit committed Rust lockfile
+        run: cargo audit --file src-tauri/Cargo.lock
+      - name: Check tracked manifests and lockfiles
+        if: always()
+        run: git diff --exit-code HEAD -- package.json package-lock.json src-tauri/Cargo.toml src-tauri/Cargo.lock
+
+  npm:
+    name: npm audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.16.0'
+          package-manager-cache: false
+      - name: Audit committed npm lockfile
+        run: npm run audit:npm
+      - name: Check tracked manifests and lockfiles
+        if: always()
+        run: git diff --exit-code HEAD -- package.json package-lock.json src-tauri/Cargo.toml src-tauri/Cargo.lock

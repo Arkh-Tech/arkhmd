@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.1.0 — Stage 09.6 / Unreleased
+
+- Add GitHub Actions validation matrix for Ubuntu, Windows and macOS, separate RustSec/npm audits, explicit numbered Rust toolchain selection, read-only token permissions, SHA-pinned official actions and tracked manifest/lockfile checks. Run Python regression tools on Linux. Workflows await first hosted execution; no runtime, dependency, lockfile, bundle or version changes, no automatic release.
+
+## 0.1.0 — Stage 09.5 / Unreleased
+
+- Replace historical README feeds with bilingual product presentations, local version/technology/license badges, existing logo, one clearly labeled historical native screenshot and a checklist for current four-theme captures. Preserve V61 README history separately and link current guides, architecture, validation, licenses and changelog. No runtime, dependencies, bundle, lockfile or version changes; no release or cross-platform qualification implied.
+
+## 0.1.0 — Stage 09.4 / Unreleased
+
+- Add Brazilian Portuguese and English user guides with current interface labels, keyboard shortcuts, reading examples, privacy and consent, local history/session/reload behavior, limits and Linux graphics recovery. Link both guides from the READMEs and add documentation consistency checks. No production, translation, dependency, permission, lockfile or version changes. Public release and full native qualification remain pending.
+
+## 0.1.0 — Stage 09.3 / Unreleased
+
+- Consolidate current architecture, module responsibilities, native opening and reader lifecycle; retain historical descriptions explicitly marked as such. Add the 24-command IPC contract, contribution guide and documentation consistency tests. Record reviewed license evidence and outstanding distribution gates. No production, dependency, lockfile, capability or version changes.
+
+## 0.1.0 — Stage 09.2 / Unreleased
+
+- Preserve Apache-2.0 and document preliminary third-party license/provenance review. Add an offline evidence collector for exact locked packages, preserve upstream text candidates and report gaps. Record Syntect embedded grammar and vendored JS/native attribution gates. Full local collection and distribution license review pending; no runtime, dependency, version or lockfile changes.
+
+## 0.1.0 — Stage 09.1.1 / Unreleased
+
+- Record the maintainer-resolved security updates: Ammonia 4.2.5, Pulldown-cmark 0.13.6 and transitive serde_json 1.0.157. Document the cssparser-macros dependency-edge change, updated lockfile hash, local audit results (zero vulnerabilities reported, five Rust maintenance warnings), and pending post-update native qualification. Documentation-only patch on the already updated export; no additional dependency or runtime changes.
+
+## 0.1.0 — Stage 09.1 / Unreleased
+
+- Add offline dependency inventory, explicit audit and local disk-maintenance commands, and preliminary public advisory triage. Full scanner reports and dependency remediation decisions remain pending. No runtime, dependency or lockfile changes.
+
 ## 0.1.0 — Stage 08.8 / Unreleased
 
 - Record the five successful native release stress tests and two V55 desktop samples. Consolidate qualification evidence, remaining security risks, and release gates. Documentation only; no runtime, dependency, permission, or version changes. Full native qualification and dependency audit remain pending.
