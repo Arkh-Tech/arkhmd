@@ -10,9 +10,9 @@ test('native selection delivers a rendered document, not a path or raw markdown'
   assert.match(native, /render_selected_with_resources\(&name, &text, images, remote\)/);
   assert.match(native, /parent\(\)[\s\S]*canonicalize\(\)/);
   assert.match(native, /blocking_show\(\)/);
-  assert.match(native, /rendered:\[/);
-  assert.match(main, /openNativeDocument\(detail.name, detail.rendered\)/);
-  assert.match(main, /displayDocument\(readRenderedDocument\(rendered\), name, false\)/);
+  assert.match(native, /Ok\(_\) => "\{changed:true\}"/);
+  assert.match(main, /applySession\(await requestSession\('list_documents'\)\)/);
+  assert.match(main, /displayDocument\(snapshot.rendered, snapshot.name, snapshot.active === null, saved\)/);
   assert.doesNotMatch(main, /new File\(|readMarkdown\(|renderDocument\(/);
 });
 

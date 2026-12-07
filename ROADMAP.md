@@ -23,12 +23,27 @@
 | 04.3.2a | Instância única Rust, encaminhamento de argumento e identificação GTK | Instância única confirmada no Arch |
 | 04.3.2a.1 | Alias oculto de compatibilidade KDE/Wayland | Ícone da barra de título confirmado pelo responsável no Arch |
 | 04.3.2b | Integração nativa nas demais plataformas, incluindo Finder/Launch Services | Checklist de regressão confirmado pelo responsável no Arch; homologação Windows/macOS pendente |
-| 04.3.2c | Associação de arquivos nos futuros pacotes | Metadados configurados; validação de pacotes e associações reais na etapa 10 |
-| 05 | Sumário, pesquisa, zoom, seleção e cópia | Planejada |
-| 06 | Realce de código, alertas GitHub e compatibilidade de documentação | Planejada |
+| 04.3.2c | Associação de arquivos nos futuros pacotes | Funcionamento confirmado pelo responsável no Arch; validação de pacotes e associações reais na etapa 10 |
+| 05.1 | Pesquisa literal no documento, Ctrl+F/Cmd+F, destaques e navegação | Checklist aprovado pelo responsável no Arch; demais plataformas pendentes |
+| 05.1.1 | Alternar barra de pesquisa pelo botão e atalho nativo | Funcionamento confirmado pelo responsável no Arch |
+| 05.2 | Zoom e tamanho de texto | Atalhos nativos confirmados pelo responsável no Arch; demais plataformas pendentes |
+| 05.3a | Sessão Rust, identidade, snapshots e alternância pela abertura existente | Aprovada pelo responsável no Arch; demais plataformas pendentes |
+| 05.3b | Painel de documentos, sumários expansíveis e fechamento | Aprovada pelo responsável no Arch; demais plataformas pendentes |
+| 05.3b.1 | Alinhamento da barra de rolagem do painel | Aprovada pelo responsável no Arch |
+| 05.3c | Posição de leitura e pesquisa independente por documento | Funcionamento confirmado pelo responsável no Arch com contorno gráfico; causa raiz WebKitGTK pendente |
+| 05.3c.1 | Perfis opcionais de compatibilidade gráfica Linux | Funcionamento confirmado pelo responsável no Arch; demais plataformas não abrangidas |
+| 05.4 | Seleção e cópia de blocos de código | Funcionamento confirmado pelo responsável no Arch; demais plataformas pendentes |
+| 05.5 | Usabilidade, foco, acessibilidade e desativação do inspetor | Entregue; homologação nativa pendente |
+| 06 | Renderização avançada | Em desenvolvimento |
+| 06.1 | Realce sintático em Rust (Syntect) | Resolução Cargo presente na exportação V36; avanço autorizado; checklist nativo integral não registrado |
+| 06.2 | Identificação visual de linguagens | Rótulos confirmados pelo responsável; cópia corrigida em 06.2.1 |
+| 06.2.1 | Compatibilidade do botão Copiar | Funcionamento confirmado pelo responsável no Arch |
+| 06.3 | Alertas Markdown no padrão GitHub | Funcionamento confirmado pelo responsável após patch corrigido |
+| 06.4 | Refinamento de tabelas, listas e HTML permitido | Funcionamento confirmado pelo responsável no Arch |
+| 06.5 | Revisão de compatibilidade, segurança e temas | Entregue para homologação; auditoria integral nas etapas 08/09 |
 | 07 | Recentes, preferências, recarregamento automático | Planejada |
 | 08 | Segurança, desempenho, documentos grandes e regressões | Planejada |
 | 09 | Documentação, licenças, CI e auditoria | Planejada |
 | 10 | Homologação Linux/Windows/macOS, empacotamento e primeira release | Planejada |
 
-Pós-MVP: abas, impressão, PDF, Mermaid e matemática, somente mediante autorização. A execução do exemplo foi confirmada no Arch Linux; abertura nativa e imagens confirmadas pelo responsável no Arch; integração OS pendente de homologação. Edição fora do escopo.
+Painel de documentos substitui abas horizontais na etapa 05.3 (planejamento V2). Pós-MVP: impressão, PDF, Mermaid e matemática, somente mediante autorização. A execução do exemplo foi confirmada no Arch Linux; abertura nativa e imagens confirmadas pelo responsável no Arch; integração OS pendente de homologação. Edição fora do escopo.

@@ -2,7 +2,7 @@
 use std::{
     fs::File,
     io::Read,
-    path::Path,
+    path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -16,7 +16,14 @@ use crate::renderer::{local_images::LocalImages, remote_images::RemoteImages};
 
 static READING: AtomicBool = AtomicBool::new(false);
 
-struct ReadingGuard;
+pub(crate) struct ReadingGuard;
+
+pub(crate) fn begin_session_change() -> Result<ReadingGuard, String> {
+    if READING.swap(true, Ordering::AcqRel) {
+        return Err("Outra abertura de documento está em andamento. Tente novamente.".into());
+    }
+    Ok(ReadingGuard)
+}
 
 impl Drop for ReadingGuard {
     fn drop(&mut self) {
@@ -31,7 +38,7 @@ fn read_drop(paths: &[std::path::PathBuf]) -> Result<(String, String), String> {
     read_file(path)
 }
 
-fn read_file(path: &Path) -> Result<(String, String), String> {
+fn inspect_file(path: &Path) -> Result<&str, String> {
     let name = path
         .file_name()
         .and_then(|name| name.to_str())
@@ -46,6 +53,11 @@ fn read_file(path: &Path) -> Result<(String, String), String> {
     if metadata.len() > MAX_DOCUMENT_BYTES as u64 {
         return Err("O documento excede o limite de 2 MiB.".into());
     }
+    Ok(name)
+}
+
+fn read_file(path: &Path) -> Result<(String, String), String> {
+    let name = inspect_file(path)?;
     let file = File::open(path).map_err(|_| "Não foi possível abrir o arquivo.")?;
     if !file
         .metadata()
@@ -147,18 +159,40 @@ fn render_native(
     Ok((name, rendered))
 }
 
-fn event_detail((name, (html, urls)): OpenedDocument) -> String {
-    let urls = urls
-        .iter()
-        .map(|url| js_string(url))
-        .collect::<Vec<_>>()
-        .join(",");
-    format!(
-        "{{name:{},rendered:[{},[{}]]}}",
-        js_string(&name),
-        js_string(&html),
-        urls
-    )
+fn file_identity(path: &Path) -> Result<PathBuf, String> {
+    inspect_file(path)?;
+    path.canonicalize()
+        .map_err(|_| "Não foi possível identificar o documento.".to_owned())
+}
+
+// Called only from the serialized native reader. Canonical paths identify
+// snapshots, not new read targets: render_native still validates the original.
+fn open_in_session(
+    webview: &tauri::WebviewWindow,
+    paths: &[std::path::PathBuf],
+) -> Result<OpenedDocument, String> {
+    let [path] = paths else {
+        return Err("Abra apenas um documento por vez.".into());
+    };
+    let key = file_identity(path)?;
+    let session = webview.app_handle().state::<crate::session::Session>();
+    {
+        let mut documents = session
+            .0
+            .lock()
+            .map_err(|_| "Sessão de documentos indisponível.".to_owned())?;
+        if let Some(document) = documents.select(&key) {
+            return Ok(document);
+        }
+        documents.check_room()?;
+    }
+    // Never hold the session mutex during file I/O, rendering or consent dialogs.
+    let document = render_native(webview, paths)?;
+    let mut documents = session
+        .0
+        .lock()
+        .map_err(|_| "Sessão de documentos indisponível.".to_owned())?;
+    documents.insert(key, document)
 }
 
 pub(crate) fn render_startup(
@@ -169,7 +203,7 @@ pub(crate) fn render_startup(
         return Err("Outra abertura de documento está em andamento.".into());
     }
     let _guard = ReadingGuard;
-    render_native(webview, paths)
+    open_in_session(webview, paths)
 }
 
 pub fn handle(webview: tauri::WebviewWindow, paths: &[std::path::PathBuf]) {
@@ -196,8 +230,8 @@ fn handle_request(webview: tauri::WebviewWindow, paths: &[std::path::PathBuf], r
     // File IO, parsing and the blocking native confirmation stay off the UI thread.
     std::thread::spawn(move || {
         let _guard = guard;
-        let detail = match render_native(&webview, &paths) {
-            Ok(document) => event_detail(document),
+        let detail = match open_in_session(&webview, &paths) {
+            Ok(_) => "{changed:true}".to_owned(),
             Err(error) => format!("{{error:{}}}", js_string(&error)),
         };
         let script = format!(
@@ -213,13 +247,27 @@ fn handle_request(webview: tauri::WebviewWindow, paths: &[std::path::PathBuf], r
 
 #[cfg(test)]
 mod tests {
-    use super::{js_string, read_drop};
+    use super::{file_identity, js_string, read_drop};
+    use std::path::Path;
 
     #[test]
     fn rejects_empty_multiple_and_wrong_extension() {
         assert!(read_drop(&[]).is_err());
         assert!(read_drop(&["a.md".into(), "b.md".into()]).is_err());
         assert!(read_drop(&["a.txt".into()]).is_err());
+    }
+
+    #[test]
+    fn equivalent_paths_share_the_same_identity() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let first = root.join("examples/welcome.md");
+        let second = root.join("examples/../examples/welcome.md");
+        assert_eq!(
+            file_identity(&first).unwrap(),
+            file_identity(&second).unwrap()
+        );
+        assert!(file_identity(&root.join("examples")).is_err());
+        assert!(file_identity(&root.join("Cargo.toml")).is_err());
     }
 
     #[test]

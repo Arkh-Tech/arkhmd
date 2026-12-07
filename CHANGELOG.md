@@ -1,5 +1,85 @@
 # Changelog
 
+## 0.1.0 — Stage 06.5 / Unreleased
+
+- Owner confirmed 06.4 on Arch Linux. Improve reader green text and Arkh Light link, list, disclosure and copy-button contrast without changing global theme colors. Add a combined Markdown review fixture, contrast and security configuration checks, and Rust renderer regression tests. Preserve runtime logic, dependencies, lockfiles, permissions and reader isolation. Native validation and full security/performance audit remain pending.
+
+## 0.1.0 — Stage 06.4 / Unreleased
+
+- Owner confirmed GitHub-style alerts after the corrected 06.3 patch. Refine table headers/footers, captions, locally scrollable wide tables, native lists and task glyph spacing, ordinary quotations and allowed semantic HTML across four themes. Scope reader layout to its root article. Preserve alignment, code-copy slots, alert colors, native disclosure, security policy, dependencies and both lockfiles. Native visual qualification pending.
+
+## 0.1.0 — Stage 06.3 / Unreleased
+
+- Render five GitHub-style alert types using typed pulldown-cmark events, finite sanitized classes and local theme-aware CSS. Preserve normal blockquotes, literal code and the reader security boundary. Owner confirmed the 06.2.1 copy hotfix on Arch Linux; native alert qualification pending. No dependency changes.
+
+## 0.1.0 — Hotfix 06.2.1 / Unreleased
+
+- Route code-copy gestures through trusted parent controls aligned to inert reader slots, preserving language labels, selection, search and scriptless isolation. Reject stale clicks, report copy failures and clean up on reader replacement. No new permissions or dependencies. Native clipboard qualification pending.
+
+## 0.1.0 — Stage 06.2 / Unreleased
+
+- Add canonical declared-language labels in the existing code-copy header, including plain fallback. Restrict code classes to finite language metadata, keep labels outside searchable/copied content, and preserve syntax colors, security boundaries, dependencies and lockfiles. Native qualification pending.
+
+## 0.1.0 — Stage 06.1 / Unreleased
+
+- Add authorized pinned Syntect 5.3.0 with bundled syntaxes and fancy-regex, bounded offline coloring of fenced code, and finite syntax classes sanitized by Ammonia. Plain-text fallback preserves code. Add four color palettes, tests and a syntax fixture; no new IPC, reader scripts or changes to graphics profiles. Cargo resolution and native qualification pending.
+
+## 0.1.0 — Stage 05.5 / Unreleased
+
+- Record owner confirmation of stages 05.3c, 05.3c.1 and 05.4 on Arch Linux. Disable the WebView inspector explicitly through the main window configuration, leaving the native context menu and clipboard behavior intact by design.
+- Restore keyboard focus to the selected outline entry after switching documents; announce the document count and improve focus visibility and shortcut labels. Preserve native accelerators, reader isolation, graphics profiles, dependencies and lockfiles. Native validation remains pending.
+
+## 0.1.0 — Hotfix 05.3c.1 / Unreleased
+
+- Add opt-in Linux launch profiles for WebKitGTK DMA-BUF and compositing workarounds, with safe explicit migration of generated local desktop entries and their KDE alias. Keep system defaults, native startup arguments, dependencies and renderer unchanged. Owner confirmed both manual workarounds; registered launch and native stability remain to be qualified.
+
+## 0.1.0 — Stage 05.4 / Unreleased
+
+- Add trusted-parent Copy buttons for rendered code blocks, with plain-text copying, success/failure feedback, bounded controls and cleanup on document switch. Preserve native text selection, search highlights and scriptless reader; no new Rust, IPC, permissions or dependencies. Actual native clipboard behavior remains to be qualified.
+
+## 0.1.0 — Stage 05.3c / Unreleased
+
+- Record owner approval of scrollbar refinement 05.3b.1. Preserve per-document scroll, disclosure state and search term, visibility and selected occurrence when switching. Recompute search highlights without automatic scrolling on restoration; explicit heading navigation takes precedence. Remove state on close. Global zoom/theme unchanged; no Rust, IPC, permission or dependency changes. Native qualification pending.
+
+## 0.1.0 — Hotfix 05.3b.1 / Unreleased
+
+- Record owner approval of the document session and panel on Arch Linux. Align the document panel scrollbar with the right divider while retaining the document controls and content insets at both layout widths. CSS-only runtime change; native visual confirmation pending.
+
+## 0.1.0 — Stage 05.3b / Unreleased
+
+- Add Documents sidebar with expandable outlines, active selection, duplicate-name identifiers and per-document Close action; use one active reader, return to welcome when empty.
+- Add three explicitly authorized session-only IPC commands and stable non-reused IDs, release stored payload on closing, and synchronize native notifications with an authoritative Rust snapshot. Preserve sandbox, CSP, dependencies and lockfiles.
+- Per-document reading position and search state remain Stage 05.3c. Native qualification pending.
+
+## 0.1.0 — Stage 05.3a / Unreleased
+
+- Record owner confirmation of native zoom shortcuts on Arch Linux after the local patch generator.
+- Add a bounded in-memory Rust session of native file snapshots, keyed by validated canonical path; reuse existing native open and startup flows to select an already opened document without re-reading or fetching resources. Preserve each document’s HTML and link catalog independently.
+- Keep the current single-reader UI, existing IPC and both lockfiles. The document panel and closing controls remain Stage 05.3b; per-document scroll restoration remains 05.3c. Provisional limits and native qualification are documented.
+
+## 0.1.0 — Hotfix 05.2.2 / Unreleased
+
+- Route reader zoom through native View menu accelerators instead of DOM keydown, addressing shortcuts lost when the reader has focus. Keep existing zoom controls and security boundaries; native qualification pending.
+
+## 0.1.0 — Hotfix 05.2.1 / Unreleased
+
+- Harden repeated text zoom using explicit CSS font sizes and synchronization with the active iframe document. Extend regression coverage for repeated changes and reader replacement. Native failure reported by owner has not been reproduced in this environment; qualification pending.
+
+## 0.1.0 — Stage 05.2 / Unreleased
+
+- Record owner confirmation of 05.1.1 on Arch Linux. Add reader-only text scaling (80–160%, steps of 10%, reset to 100%) via status bar controls and Ctrl/Cmd shortcuts delivered by the WebView. Retain scale during the session, approximate scroll progress, search marks and themes. No Rust, IPC, dependency or lockfile changes; native qualification pending.
+
+## 0.1.0 — Hotfix 05.1.1 / Unreleased
+
+- Record owner confirmation of Stage 05.1 on Arch Linux. Toggle the search bar with the toolbar button or native Find shortcut; reuse existing close/reset behavior and preserve the query in the session. Add simulated-event regression coverage; native hotfix qualification pending.
+
+## 0.1.0 — Stage 05.1 / Unreleased
+
+- Record owner confirmation of Stage 04.3.2c on Arch Linux; resume development with document search.
+- Add Rust literal Unicode lowercase matching over rendered text blocks and bounded UTF-16 ranges; one specific search command, no filesystem/network access or dependencies.
+- Add native Find accelerator, search bar, match counter, next/previous navigation, highlighting and stale-result invalidation in the trusted parent. Retain scriptless reader and both lockfiles.
+- Add search fixture and regression tests. Native compilation and qualification pending. Document panel replaces horizontal tabs in the Stage 05.3 plan.
+
 ## 0.1.0 — Stage 04.3.2c / Unreleased
 
 - Record owner confirmation of the Stage 04.3.2b Arch Linux regression checklist. Windows/macOS native qualification remains pending.

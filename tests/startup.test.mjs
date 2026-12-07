@@ -21,8 +21,8 @@ test('startup uses native process arguments and the existing pathless command', 
   assert.match(native, /std::env::args_os\(\)\.skip\(1\)/);
   assert.match(native, /spawn_blocking[\s\S]*drop_file::render_startup/);
   assert.match(lib, /async fn render_example\(app: tauri::AppHandle\)/);
-  assert.match(read('src/main.ts'), /displayDocument\(rendered, name \?\? 'welcome.md', name === null\)/);
+  assert.match(read('src/main.ts'), /applySession\(await requestSession\('list_documents'\)\)/);
   assert.match(read('src/components/document.ts'), /invoke\('render_example'\)/);
   assert.deepEqual(JSON.parse(read('src-tauri/capabilities/main.json')).permissions,
-    ['allow-render-example', 'allow-render-document', 'allow-open-document-dialog', 'allow-open-external-link']);
+    ['allow-render-example', 'allow-render-document', 'allow-open-document-dialog', 'allow-open-external-link', 'allow-search-document', 'allow-list-documents', 'allow-select-document', 'allow-close-document']);
 });

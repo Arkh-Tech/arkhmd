@@ -11,7 +11,7 @@
   "app": {
     "withGlobalTauri": false,
     "enableGTKAppId": true,
-    "windows": [{"label":"main", "title":"ArkhMD", "width":1080, "height":740, "minWidth":480, "minHeight":400, "resizable":true, "dragDropEnabled":true}],
+    "windows": [{"label":"main", "title":"ArkhMD", "width":1080, "height":740, "minWidth":480, "minHeight":400, "resizable":true, "dragDropEnabled":true, "devtools":false}],
     "security": {
       "capabilities": ["main"],
       "csp": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src ipc: http://ipc.localhost; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"

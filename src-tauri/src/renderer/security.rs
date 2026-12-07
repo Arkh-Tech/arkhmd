@@ -110,6 +110,10 @@ pub(super) fn sanitize(
         .add_tag_attributes("img", &["src", "alt", "width", "height"])
         .generic_attributes(["style", "title"].into_iter().collect())
         .add_tag_attributes("a", &["href", "id"])
+        .add_tag_attributes("span", &["class"])
+        .add_tag_attributes("blockquote", &["class"])
+        .add_tag_attributes("p", &["class"])
+        .add_tag_attributes("code", &["class"])
         .add_tag_attributes("h1", &["id"])
         .add_tag_attributes("h2", &["id"])
         .add_tag_attributes("h3", &["id"])
@@ -143,6 +147,14 @@ pub(super) fn sanitize(
                 .map(|n| Cow::Owned(n.to_string())),
             "id" => anchors::scoped_id(value).map(Cow::Owned),
             "style" => safe_style(value).map(Cow::Owned),
+            "class" if super::alerts::allowed_class(tag, value) => Some(Cow::Borrowed(value)),
+            "class" if tag == "span" && super::highlight::allowed_class(value) => {
+                Some(Cow::Borrowed(value))
+            }
+            "class" if tag == "code" => value
+                .strip_prefix("language-")
+                .and_then(super::highlight::language_class)
+                .map(Cow::Borrowed),
             "colspan" | "rowspan" => value
                 .parse::<u8>()
                 .ok()
@@ -176,5 +188,76 @@ mod tests {
             safe_style(" COLOR : Green ; text-align:center ; background:red "),
             Some("color:green;text-align:center".into())
         );
+    }
+}
+
+#[cfg(test)]
+mod rendering_review_tests {
+    use super::super::render;
+
+    #[test]
+    fn combined_markdown_preserves_inert_content_and_rejects_active_markup() {
+        let source = include_str!("../../examples/rendering-review.md");
+        let (html, urls) = render(source);
+        for expected in [
+            "class=\"markdown-alert-note\"",
+            "class=\"markdown-alert-tip\"",
+            "class=\"markdown-alert-important\"",
+            "class=\"markdown-alert-warning\"",
+            "class=\"markdown-alert-caution\"",
+            "class=\"language-Rust\"",
+            "class=\"syntax-keyword\"",
+            "class=\"language-PlainText\"",
+            "href=\"#arkhmd-anchor-navegação\"",
+            "<caption>Contraste em diferentes superfícies</caption>",
+            "colspan=\"3\"",
+            "<details>",
+            "☑",
+            "☐",
+            "café 🐈",
+            "&lt;tag&gt;&amp;",
+            "style=\"color:green\"",
+            "Texto sem controle privilegiado.",
+            "Link inativo",
+        ] {
+            assert!(html.contains(expected), "missing {expected}: {html}");
+        }
+        for denied in [
+            "<script",
+            "class=\"arkhmd-code-copy\"",
+            "href=\"javascript:",
+            "position:fixed",
+            "background:url",
+            "example.invalid",
+        ] {
+            assert!(!html.contains(denied), "found {denied}: {html}");
+        }
+        assert!(urls.is_empty());
+    }
+
+    #[test]
+    fn rejects_privileged_classes_and_active_attributes_in_rich_html() {
+        let (html, urls) = render(
+            r##"<table><tr><td colspan="51" rowspan="0" style="text-align:right;position:fixed">x</td></tr></table>
+<details open onclick="alert(1)"><summary>Safe</summary><p class="markdown-alert-title arkhmd-search-hit">text</p></details>
+<pre><code class="language-rust arkhmd-code-copy">x</code></pre>
+<span class="syntax-keyword arkhmd-search-current">x</span>
+<a href="#arkhmd-external-1">fragment</a><iframe src="https://example.invalid/"></iframe>"##,
+        );
+        assert!(html.contains("style=\"text-align:right\""));
+        assert!(html.contains("<summary>Safe</summary>"));
+        assert!(html.contains("href=\"#arkhmd-anchor-arkhmd-external-1\""));
+        for denied in [
+            "class=",
+            "colspan=",
+            "rowspan=",
+            "onclick=",
+            "position:",
+            "<iframe",
+            "example.invalid",
+        ] {
+            assert!(!html.contains(denied), "found {denied}: {html}");
+        }
+        assert!(urls.is_empty());
     }
 }

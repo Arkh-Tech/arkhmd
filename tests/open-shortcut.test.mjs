@@ -18,7 +18,7 @@ test('native menu and toolbar use the same path-free dialog command', () => {
 
 test('reader stays scriptless and plugin permissions are not granted to JavaScript', () => {
   const caps = JSON.parse(read('src-tauri/capabilities/main.json'));
-  assert.deepEqual(caps.permissions, ['allow-render-example', 'allow-render-document', 'allow-open-document-dialog', 'allow-open-external-link']);
+  assert.deepEqual(caps.permissions, ['allow-render-example', 'allow-render-document', 'allow-open-document-dialog', 'allow-open-external-link', 'allow-search-document', 'allow-list-documents', 'allow-select-document', 'allow-close-document']);
   assert.match(read('src/main.ts'), /setAttribute\('sandbox', 'allow-same-origin'\)/);
   assert.match(read('src/viewer.html'), /script-src 'none'/);
   assert.doesNotMatch(read('src/viewer.html'), /type="file"/);

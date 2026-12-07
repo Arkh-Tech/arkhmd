@@ -4,6 +4,9 @@ mod native_links;
 mod native_open;
 mod navigation;
 mod renderer;
+mod search;
+mod session;
+mod session_commands;
 mod startup;
 
 use tauri::Manager;
@@ -17,6 +20,7 @@ async fn render_example(app: tauri::AppHandle) -> startup::InitialDocument {
 
 pub fn run() {
     let builder = tauri::Builder::default()
+        .manage(session::Session::default())
         .manage(startup::Startup::new())
         .manage(startup::ForwardedLaunches::default());
     // Register before other plugins so secondary processes exit before opening a window.
@@ -31,6 +35,23 @@ pub fn run() {
         )
         .menu(native_open::menu)
         .on_menu_event(|app, event| {
+            if let Some(script) = native_open::zoom_event(event.id().as_ref()) {
+                if let Some(window) = app.get_webview_window("main")
+                    && let Err(error) = window.eval(script)
+                {
+                    eprintln!("ArkhMD: native zoom failed: {error}");
+                }
+                return;
+            }
+            if event.id() == native_open::FIND_ID {
+                if let Some(window) = app.get_webview_window("main")
+                    && let Err(error) =
+                        window.eval("window.dispatchEvent(new Event('arkhmd-find'));")
+                {
+                    eprintln!("ArkhMD: native find failed: {error}");
+                }
+                return;
+            }
             if event.id() == native_open::OPEN_ID
                 && let Err(error) = native_open::open_dialog(app)
             {
@@ -66,7 +87,11 @@ pub fn run() {
             render_example,
             document::render_document,
             native_open::open_document_dialog,
-            native_links::open_external_link
+            native_links::open_external_link,
+            search::search_document,
+            session_commands::list_documents,
+            session_commands::select_document,
+            session_commands::close_document
         ])
         .build(tauri::generate_context!())
         .expect("failed to build ArkhMD");

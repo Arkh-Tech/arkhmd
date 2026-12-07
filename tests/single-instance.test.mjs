@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 
 const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 
-test('single instance registers before other plugins, without adding WebView permissions', () => {
+test('single instance registers before other plugins, with only specific reader permissions', () => {
   const lib = read('src-tauri/src/lib.rs');
   assert.match(read('src-tauri/Cargo.toml'), /tauri-plugin-single-instance = "=2\.5\.4"/);
   assert.ok(lib.indexOf('tauri_plugin_single_instance::init(startup::forwarded)') >= 0);
   assert.ok(lib.indexOf('tauri_plugin_single_instance::init(startup::forwarded)') < lib.indexOf('tauri_plugin_dialog::init()'));
   assert.deepEqual(JSON.parse(read('src-tauri/capabilities/main.json')).permissions,
-    ['allow-render-example', 'allow-render-document', 'allow-open-document-dialog', 'allow-open-external-link']);
+    ['allow-render-example', 'allow-render-document', 'allow-open-document-dialog', 'allow-open-external-link', 'allow-search-document', 'allow-list-documents', 'allow-select-document', 'allow-close-document']);
   assert.equal(JSON.parse(read('package.json')).dependencies['@tauri-apps/plugin-single-instance'], undefined);
 });
 
@@ -24,7 +24,7 @@ test('forwarded paths reuse native reading and startup delivery is bounded', () 
   assert.match(native, /window\.unminimize\(\)/);
   assert.match(native, /window\.set_focus\(\)/);
   assert.match(main, /if \(!value\) drainNativeEvents\(\)/);
-  assert.match(main, /pendingNativeDocument = \{ name: detail.name, rendered: detail.rendered \}/);
+  assert.match(main, /'changed' in detail && detail.changed === true[\s\S]*pendingNativeDocument = true/);
   assert.match(read('src-tauri/src/drop_file.rs'), /if report_busy \{[\s\S]*deliver_error/);
 });
 

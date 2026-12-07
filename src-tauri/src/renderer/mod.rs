@@ -1,5 +1,7 @@
+mod alerts;
 mod anchors;
 pub(crate) mod external_links;
+mod highlight;
 pub(crate) mod local_images;
 pub(crate) mod remote_images;
 mod security;
@@ -23,18 +25,20 @@ pub(crate) fn render_with_resources(
     images: Option<local_images::LocalImages>,
     remote: Option<remote_images::SharedRemoteImages>,
 ) -> (String, Vec<String>) {
-    let options =
-        Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS;
+    let options = Options::ENABLE_TABLES
+        | Options::ENABLE_STRIKETHROUGH
+        | Options::ENABLE_TASKLISTS
+        | Options::ENABLE_GFM;
     let mut events: Vec<_> = Parser::new_ext(markdown, options)
         .map(|event| match event {
             Event::TaskListMarker(true) => Event::Text("☑ ".into()),
             Event::TaskListMarker(false) => Event::Text("☐ ".into()),
-            other => other,
+            other => alerts::decorate(other),
         })
         .collect();
     anchors::assign_heading_ids(&mut events);
     let mut output = String::new();
-    html::push_html(&mut output, events.into_iter());
+    html::push_html(&mut output, highlight::color_blocks(events).into_iter());
     security::sanitize(&output, images, remote)
 }
 
@@ -45,7 +49,7 @@ mod tests {
     #[test]
     fn renders_markdown_and_safe_html() {
         let (html, _) = render(
-            "# Título\n\n**forte** *ênfase* ~~riscado~~\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n- [x] feito\n- [ ] pendente\n\n```html\n<script>literal</script>\n```\n\n<details><summary>Mais</summary><p style=\"color: green\">Texto</p></details>",
+            "# Título\n\n**forte** *ênfase* ~~riscado~~\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n- [x] feito\n- [ ] pendente\n\n```\n<script>literal</script>\n```\n\n<details><summary>Mais</summary><p style=\"color: green\">Texto</p></details>",
         );
         for expected in [
             "<h1 id=\"arkhmd-anchor-título\">Título</h1>",
@@ -62,6 +66,20 @@ mod tests {
         ] {
             assert!(html.contains(expected), "missing {expected}: {html}");
         }
+    }
+
+    #[test]
+    fn syntax_classes_are_inert_and_code_does_not_create_links_or_images() {
+        let (html, urls) = render(
+            "```rust\nfn main() { let s = \"<img src='https://example.test/x'>\"; }\n```\n\n<span class=\"arkhmd-search-hit\">bad</span><span class=\"syntax-string other\">bad</span>",
+        );
+        assert!(html.contains("class=\"syntax-keyword\""));
+        assert!(!html.contains("<img"));
+        assert!(!html.contains("arkhmd-search-hit"));
+        assert!(!html.contains("syntax-string other"));
+        assert!(urls.is_empty());
+        let (plain, _) = render("```unknown-arkhmd-language\n<x>&ação\n```");
+        assert!(plain.contains("<pre><code>&lt;x&gt;&amp;ação\n</code></pre>"));
     }
 
     #[test]
@@ -192,5 +210,37 @@ mod tests {
         assert!(!html.contains("srcset"));
         assert!(!html.contains("var("));
         assert!(html.contains("style=\"text-align:center;font-weight:700\""));
+    }
+}
+
+#[cfg(test)]
+mod language_tests {
+    use super::render;
+
+    #[test]
+    fn labels_survive_coloring_and_plain_fallback() {
+        let source = format!(
+            "```rs title=ignored\nfn main() {{}}\n```\n\n```RUST\n{}\n```\n\n```text\n<&> ação\n```\n\n```unknown\nx\n```\n\n```\nx\n```",
+            "x".repeat(2049)
+        );
+        let (html, urls) = render(&source);
+        assert_eq!(html.matches("class=\"language-Rust\"").count(), 2);
+        assert!(html.contains("class=\"syntax-keyword\""));
+        assert!(html.contains("class=\"language-PlainText\">&lt;&amp;&gt; ação"));
+        assert_eq!(html.matches("<pre><code>x\n</code></pre>").count(), 2);
+        assert!(!html.contains("title=ignored"));
+        assert!(urls.is_empty());
+    }
+
+    #[test]
+    fn only_finite_code_classes_survive_sanitization() {
+        let (html, _) = render(
+            r#"<pre><code class="language-js">ok</code></pre>
+<pre><code class="language-rust arkhmd-code-actions">bad</code></pre>
+<pre><code class="language-unknown">bad</code></pre>
+<span class="language-Rust">bad</span><code class="arkhmd-code-copy">bad</code>"#,
+        );
+        assert_eq!(html.matches("class=").count(), 1);
+        assert!(html.contains("class=\"language-JavaScript\""));
     }
 }

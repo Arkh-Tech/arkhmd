@@ -14,12 +14,12 @@ test('macOS file events feed the bounded native launch flow', () => {
   assert.match(startup, /url\.scheme\(\) != "file"/);
 });
 
-test('native integration does not activate distribution or new IPC', () => {
+test('native integration keeps distribution disabled and reader IPC narrow', () => {
   const config = JSON.parse(read('src-tauri/tauri.conf.json'));
   assert.equal(config.identifier, 'br.com.arkhtech.arkhmd');
   assert.equal(config.bundle.active, false);
   assert.deepEqual(JSON.parse(read('src-tauri/capabilities/main.json')).permissions,
-    ['allow-render-example', 'allow-render-document', 'allow-open-document-dialog', 'allow-open-external-link']);
+    ['allow-render-example', 'allow-render-document', 'allow-open-document-dialog', 'allow-open-external-link', 'allow-search-document', 'allow-list-documents', 'allow-select-document', 'allow-close-document']);
 });
 
 test('future bundle associations are limited to the supported Markdown extensions', () => {

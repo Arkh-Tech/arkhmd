@@ -175,3 +175,164 @@ Testes adicionados: análise de URLs locais no Rust (Unix), caminhos ambíguos n
 ## Etapa 04.3.2c — Associação declarativa
 
 O responsável confirmou os dez itens de regressão 04.3.2b no Arch Linux. Para esta etapa, executar `npm test` (inclui testes de metadados, extensão aceita pelo Rust, bundle desativado e ícones) e `python3 -m unittest discover -s tests -p 'test_linux_registration.py'`. Executar `bash scripts/validate.sh --no-run` no ambiente local, com as dependências já instaladas; não alterar os lockfiles. Repetir abertura de um `.md` e um `.markdown` pelo terminal e diálogo nativo, e, se já registrado, pelo Dolphin, com instância aberta e fechada. Confirmar que o documento anterior permanece diante de erro e que a associação padrão não mudou. Não é necessário registrar novamente nem gerar instaladores. Para os testes de pacotes futuros, seguir `docs/FILE-ASSOCIATIONS.md`. Os testes de configuração não provam o funcionamento dos instaladores, do Finder ou do Explorer.
+
+
+## Etapa 05.1 — Pesquisa (checklist aprovado pelo responsável no Arch)
+
+Base: exportação real de 87 arquivos, AGENTS V21. Sem mudança de dependências/lockfiles. TypeScript global 5.8.3: checagem e compilação diretas aprovadas; 36/36 Node, 7/7 Python. Teste isolado Chromium com IPC simulado: coleta de texto, deslocamentos UTF-16, destaque atravessando formatação, limpeza, descarte de consulta antiga, expansão de details e fechamento aprovados. Não comprova Rust, Tauri ou WebKitGTK. Módulos npm locais e Cargo/rustfmt ausentes; build completo, testes Rust novos, Clippy e janela nativa não executados.
+
+Executar `bash scripts/validate.sh --fix-format --no-run` e `npm run desktop:build`. Abrir `src-tauri/examples/search-check.md` e verificar:
+
+- Botão Pesquisar e menu Editar; Ctrl+F/Cmd+F com foco no texto, no sumário e na barra de ferramentas. Escape fecha a busca e limpa destaques; não fecha Sobre indevidamente.
+- Buscar árvore: resultados com maiúsculas e minúsculas, acentos preservados e posição correta após emoji; Enter/Shift+Enter e setas navegam circularmente. Buscar ArkhMD atravessando formatação; testar tabela, código, details recolhido, `[x]`, aaaa com aa e termo inexistente. Busca literal (sem regex, sem normalização Unicode completa), sem pesquisa de atributos/URLs do catálogo.
+- Trocar rapidamente termo e documento durante busca, abrir via Dolphin/instância única e verificar que resultados antigos não aparecem; fechar busca enquanto worker está ativo; limpar campo, usar IME e texto colado. Confirmar rolagem/sumário, seleção/cópia, link interno/externo, imagens e quatro temas.
+- Janela mínima (480 px) e ampla; confirmar que toolbar e barra de busca não extrapolam. Abrir arquivo sintético com mais de 1000 ocorrências, conferir indicação + e navegação nas primeiras 1000; observar desempenho com arquivo próximo de 2 MiB. Nenhum benchmark ou homologação multiplataforma foi concluído nesta entrega.
+
+## Hotfix 05.1.1 — Alternância da barra de pesquisa
+
+O responsável confirmou todos os itens da etapa 05.1 no Arch Linux. Validar a alternância com dois cliques, dois Ctrl+F/Cmd+F, abertura pelo botão e fechamento pelo atalho (e vice-versa); confirmar limpeza de destaques, descarte de pesquisa pendente, preservação do termo e foco. Testar também Esc, botão Fechar e modal Sobre.
+
+Nesta entrega: TypeScript global 5.8.3, 37/37 testes Node (controle simulado) e 7/7 Python. Cargo/rustfmt e módulos npm locais indisponíveis; build completo e homologação nativa do hotfix pendentes.
+
+## Etapa 05.2 — Zoom e tamanho do texto
+
+Hotfix 05.1.1 confirmado pelo responsável no Arch Linux. Executar `bash scripts/validate.sh --no-run` e `npm run dev:local`. Usar o exemplo incorporado e `src-tauri/examples/search-check.md`.
+
+- Confirmar 100% inicial; clicar em − e +, testar limites de 80%/160% e desabilitação dos respectivos botões; clicar no percentual para restaurar.
+- Validar Ctrl/Cmd+mais/igual, menos e zero com foco na toolbar, no texto dentro do iframe e na pesquisa. Conferir teclados/layouts locais, modal Sobre e operação de abertura; não interferir com Ctrl+F/Cmd+F e Ctrl+O/Cmd+O. Atalhos são DOM e podem ser interceptados por WebView/OS.
+- Conferir títulos, parágrafos, tabelas, código, legendas, conteúdo longo, sumário, rolagem, imagens e quatro temas. Verificar que toolbar, sidebar e modal não escalam; testar largura mínima da janela.
+- Pesquisar um termo, navegar resultados e alterar escala sem perder destaques e contador; conferir âncoras e links. Fechar pesquisa pelo botão e Ctrl+F.
+- Abrir outro documento por botão, drop e instância única; escala mantém-se na sessão, erro não substitui leitor, reinício restaura 100%. Testar Windows/macOS separadamente.
+
+Nesta entrega: TypeScript global 5.8.3, 41 testes Node e 7 Python aprovados. Chromium isolado validou CSS computado, destaque existente e atalho no iframe; navegação HTTP local para teste completo bloqueada pelo ambiente. Não houve validação nativa, build Tauri ou teste Rust (toolchain/módulos locais ausentes).
+
+### Hotfix 05.2.1 — Regressão de zoom
+
+- Fechar a instância anterior e executar `npm run dev:local` para incorporar o frontend atualizado. Realizar três ciclos completos 100% → 160% → 80% → 100%, conferindo o percentual e o tamanho efetivo a cada clique. Repetir com atalhos, após alternar tema, durante busca, após abrir outro arquivo e após reiniciar.
+- Se falhar novamente, registrar se percentual muda sem alteração do texto, se percentual também fica parado, se afeta botões/atalhos e qual ação precedeu a falha. Causa nativa ainda não confirmada.
+- Testes desta revisão: TypeScript 5.8.3 global, 41 Node e 7 Python aprovados; Chromium com iframe isolado e sem scripts verificou três ciclos completos, tamanhos computados de raiz, parágrafo, código e tabela, marca existente, recarga e atalho. Teste de interface completa bloqueado; sem homologação WebKitGTK/Tauri.
+
+### Hotfix 05.2.2 — Atalhos nativos de zoom
+
+- Fechar todas as instâncias, recompilar com `npm run dev:local` e clicar no texto do iframe. Testar Ctrl/Cmd+=, Shift+= (+), menos e zero; repetir com teclado numérico +/−, seleção de texto, foco no campo de busca, sidebar e toolbar. Cada acionamento deve alterar exatamente 10 pontos percentuais (ou restaurar 100%); nenhum zoom da janela inteira.
+- Conferir menu Exibir, limites, três ciclos consecutivos, troca de documento e temas. Confirmar Ctrl+O, Ctrl+F, destaque e seleção de texto. Com modal Sobre aberto ou leitor ocupado, comandos de zoom devem ser ignorados.
+- TypeScript 5.8.3 global, 41 testes Node (eventos simulados e inspeção estática de menu), 7 testes Python; sem compilação Rust, rustfmt, build completo Tauri ou homologação WebKitGTK. Atalhos podem variar com layout de teclado e plataforma.
+
+
+## Etapa 05.3a — Sessão nativa de documentos
+
+Atalhos de zoom nativos confirmados pelo responsável no Arch Linux. Fechar todas as instâncias, executar `bash scripts/validate.sh --fix-format --no-run` e iniciar `npm run dev:local`.
+
+- Abrir A e B, voltar a A pelo seletor, arraste ou instância única. Conferir nomes, conteúdo, sumário, links, zoom e pesquisa. Usar dois arquivos com o mesmo nome em pastas diferentes: ambos devem conservar seu próprio conteúdo e catálogo de links.
+- Abrir o mesmo caminho por grafias equivalentes, como caminho absoluto e relativo via processo secundário. Selecionar o snapshot anterior não deve reler conteúdo, pedir consentimento ou baixar novamente imagens. Testar alterações externas em fixture: abrir novamente na mesma sessão mostra o snapshot, reiniciar permite leitura atualizada. Não testar com dados pessoais.
+- Abrir arquivo novo com imagem local/remota e autorizar ou negar; alternar entre documentos e verificar que os recursos e destinos não se misturam. A confirmação de links externos continua obrigatória.
+- Tentar arquivo inválido, diretório, link simbólico final (onde suportado), arquivo acima dos limites e abertura concorrente. Confirmar que o documento visível anterior não é removido por erros; o leitor nativo continua serializado e o slot de apresentação continua limitado.
+- Testar limite de quantidade com 65 Markdown pequenos em diretório temporário: 64 snapshots no máximo; o 65º é recusado, um existente continua selecionável. O limite de payload é independente e pode ser atingido antes; testar com fixtures sintéticos controlados, não confundir com RSS. Não há fechamento nesta subetapa, reiniciar limpa a sessão. Boas-vindas não é uma entrada da sessão.
+- Conferir abertura inicial por argumento, Ctrl+O, Ctrl+F, atalhos nativos de zoom com foco no texto, quatro temas, links e imagens. Sidebar ainda é o sumário existente. A posição de leitura individual e a lista expansível são pendências das próximas subetapas.
+
+Nesta entrega: TypeScript 5.8.3 global (check e compilação direta), 43 testes Node e 7 testes Python passaram. Os dois testes Node novos são inspeções estáticas de integração; não validam a execução Rust. Quatro testes Rust novos (identidade de caminho, ordem/isolamento de catálogos, quantidade e orçamento) aguardam toolchain. Cargo/rustfmt/Clippy, build completo Tauri e WebView nativa não disponíveis neste ambiente. Validar aplicação sobre a árvore real e exportar a base formatada antes de 05.3b.
+
+
+## Etapa 05.3b — Painel de documentos
+
+- Fechar todas as instâncias, executar `bash scripts/validate.sh --fix-format --no-run` e `npm run dev:local`. Abrir A, B e C por seletor, arraste e instância única; confirmar ordem, contador, apenas um leitor ativo e seleção pelo nome, setas e tópicos (inclusive de documento inativo). Reabrir A por caminho equivalente sem duplicar ou solicitar recursos novamente.
+- Conferir dois arquivos de mesmo nome e diferentes conteúdos; IDs devem distingui-los sem expor caminhos. Abrir e fechar menu por clique, Escape, clique fora; validar teclado, foco, quatro temas e janela estreita.
+- Fechar entrada inativa (leitor não muda), ativa intermediária (seleciona próxima), ativa última (seleciona anterior), e última da sessão (boas-vindas). Verificar no disco que arquivos continuam intactos. Reabrir documento fechado e confirmar nova autorização de imagens quando aplicável; testar erro de ID e limite com fixtures, incluindo liberação de orçamento ao fechar.
+- Conferir Ctrl+O, Ctrl+F, atalhos nativos de zoom com foco no leitor, pesquisa durante alternância, links e imagens de documentos distintos, abertura inválida e concorrência com leitura/consentimento. Testar também a abertura inicial pelo argumento. A pesquisa continua global na sessão; a restauração da posição de leitura fica para 05.3c.
+- Nesta entrega: TypeScript global 5.8.3, 45 testes Node e 7 Python aprovados. Teste isolado do DOM em Chromium com sessão simulada verificou seleção, sumário expansível, tópico inativo, nomes iguais e fechamento ativo/inativo/último; não testa IPC real. Teste da aplicação completa foi bloqueado por `ERR_BLOCKED_BY_ADMINISTRATOR`. Cargo, rustfmt, Clippy e módulos npm locais indisponíveis; dois novos testes Rust aguardam execução, homologação conjunta 05.3a/b pendente.
+
+## Hotfix 05.3b.1 — Barra de rolagem do painel
+
+- O responsável confirmou o checklist de 05.3a/b no Arch. Abrir um documento com sumário longo; conferir que a barra de rolagem encosta na divisória direita, sem sobrepor o menu de três pontos, preservando o recuo do conteúdo. Repetir com poucos documentos, quatro temas, teclado e janela abaixo de 740 px. Não alterar a rolagem do leitor.
+
+
+## Etapa 05.3c — Estado individual
+
+- Abrir dois Markdown longos (por exemplo `docs/VALIDATION.md` e `docs/ARCHITECTURE.md`); em cada um, pesquisar termos distintos, selecionar ocorrências diferentes, rolar e alternar pelo painel. Conferir termo, contador, marca ativa, posição e seção ativa; não deve saltar para primeira ocorrência após a resposta da busca.
+- Repetir com pesquisa fechada em um documento e aberta no outro; documento novo deve começar sem pesquisa. Fechar/reabrir arquivo: estado descartado. Fechar último: boas-vindas sem estado. Reiniciar: nenhum estado persistido.
+- Abrir details em um arquivo, recolher em outro, alternar. Clicar diretamente em tópico inativo durante restauração: navegação explícita prevalece. Alternar rapidamente durante debounce/IPC, editar consulta e fechar durante busca; resposta antiga não deve aparecer no outro documento.
+- Testar zoom global, mudanças de tamanho da janela, quatro temas, links e imagens independentes, abertura inválida e abertura de arquivo já existente via Ctrl+O, drop e instância única. Rolagem proporcional após reflow; imagens tardias podem deslocar a posição.
+- Nesta entrega: TypeScript 5.8.3 global, 49 testes Node, 7 Python. Chromium isolado com transporte simulado: dois estados de busca, ocorrência ativa, rolagem, details, resposta atrasada e navegação/rolagem explícita sem salto posterior. Teste completo bloqueado por ERR_BLOCKED_BY_ADMINISTRATOR. Cargo, rustfmt e módulos npm locais indisponíveis; build completo e validação nativa pendentes.
+
+## Etapa 05.4 — Seleção e cópia
+
+Abra `src-tauri/examples/copy-check.md` e valide:
+
+- Selecione texto normal, títulos e células; copie com Ctrl+C/Cmd+C com foco no leitor e cole em editor local. Confira seleção no campo de pesquisa também.
+- Clique em Copiar em cada bloco; confira feedback e cole em editor local. Compare acentos, Unicode, caracteres HTML literais, espaços, tabulações e quebra final. Não execute o código de teste.
+- Pesquise um termo dentro do código e copie com destaque ativo; o texto não deve incluir HTML das marcas ou rótulo do botão. Pesquise “Copiar” e confira que o rótulo do controle não conta como ocorrência.
+- Teste bloco dentro de details, bloco longo com rolagem horizontal, código inline sem botão, teclado Tab/Enter, quatro temas e escalas 80%/160%, janela estreita.
+- Alterne/feche documentos durante feedback; confirme que a cópia usa o bloco correto e não altera pesquisa, rolagem ou permissões. Verifique falha real de clipboard se a WebView bloquear ambas as APIs; não confundir feedback de erro com sucesso.
+- Verifique Ctrl+O/F, zoom, links, imagens, instância única e restauração 05.3c.
+
+Nesta entrega: TypeScript global 5.8.3 (`tsc --noEmit`, `tsc -p tsconfig.json`), 53 testes Node e 7 Python aprovados; Chromium isolado com clipboard simulado verificou clique confiável, conteúdo com destaque, exclusão da busca e descarte. Sem toolchain Rust/módulos npm locais; não executados build completo nem clipboard real em WebKitGTK. Aplique `bash scripts/validate.sh --no-run` e teste na janela nativa.
+
+
+## Hotfix 05.3c.1 — Perfis gráficos Linux
+
+Executar `python3 -m unittest discover -s tests -p 'test_linux_registration.py'`. Testes isolados usam executável substituto e diretórios XDG temporários; não comprovam renderização nem expansão pelo KDE. Seguir `docs/LINUX-GRAPHICS.md` para comparar perfis em processos novos, conferir abertura pelo menu e Dolphin, ícone KDE, instância única e repetição de troca de documentos com pesquisa e zoom. Não considerar o contorno como correção da causa raiz ou melhoria de desempenho medida. A etapa 05.4 permanece aguardando teste de clipboard.
+
+
+## Etapa 05.5 — Usabilidade, foco e inspetor
+
+O responsável confirmou o funcionamento das etapas 05.3c, 05.3c.1 e 05.4 no Arch Linux; não equivale a homologação de outros sistemas nem a correção da causa raiz gráfica. Fechar todas as instâncias antes de testar cada build.
+
+- Executar `bash scripts/validate.sh --no-run`, `npm run dev:local` e `npm run desktop:build`. Testar debug e release em processos separados; manter o perfil gráfico homologado (por exemplo, `python3 scripts/linux_graphics.py --graphics-mode dmabuf` para release).
+- Clicar com botão direito sobre a toolbar, sidebar, texto, seleção, código e campo de pesquisa. Conferir ausência de Inspecionar/Inspect Element; confirmar que copiar texto e demais ações nativas de contexto disponíveis continuam funcionais. Testar também atalhos de DevTools; a configuração não constitui barreira de segurança.
+- Abrir documentos A e B com sumários, expandir A enquanto B está ativo, chegar por Tab a um tópico de A e pressionar Enter. Confirmar documento e seção corretos, foco no tópico visível e navegação com Tab/Shift+Tab. Em caso de tópico indisponível, foco no cabeçalho.
+- Conferir contraste e foco nos quatro temas, menu de três pontos, Escape (fecha ações antes da sidebar), foco no modal Sobre e retorno ao botão, contador após abrir/fechar, janela mínima e área de leitura.
+- Testar Ctrl/Cmd+O, Ctrl/Cmd+F, Ctrl/Cmd+=/+/-, Ctrl/Cmd+0 com foco dentro e fora do leitor; Enter/Shift+Enter na pesquisa; seleção e Ctrl/Cmd+C; ausência de ações duplicadas. Repetir alternância de documentos, pesquisa, zoom, cópia, links e imagens no perfil gráfico aprovado.
+
+Os testes Node desta etapa verificam configuração e integração estática, não o menu nativo nem a entrega real do foco. A homologação do inspetor, do teclado e da acessibilidade exige WebView nativa em cada plataforma.
+
+## Etapa 06.1 — Realce sintático (V34)
+
+Base real V33 (110 arquivos); 05.5 não possui checklist completo registrado. Nova dependência autorizada, sem lockfile fabricado. Após aplicar o patch, `npm run build` e `cargo check --manifest-path src-tauri/Cargo.toml --all-targets --features custom-protocol` (sem --locked somente para a nova resolução). Revisar `git diff -- src-tauri/Cargo.lock`, `cargo tree --manifest-path src-tauri/Cargo.toml --locked -e features -i syntect` e confirmar ausência de regex-onig. Se outros pins/versões existentes mudarem inesperadamente, revisar antes de prosseguir. Executar `bash scripts/validate.sh --fix-format --no-run`, depois `WEBKIT_DISABLE_DMABUF_RENDERER=1 npm run dev:local` no ambiente do responsável e `npm run desktop:build` para testar o release com perfil registrado.
+
+Abrir `src-tauri/examples/syntax-check.md`: conferir Rust, demais linguagens reconhecidas pelas gramáticas, fallback desconhecido/sem linguagem, código inline, HTML/script e URLs literais sem recursos ativos. Testar quatro temas, busca atravessando spans, seleção/cópia exata, zoom, múltiplos documentos, sumário, links/imagens e scroll. Testar linha acima de 2048 bytes, bloco acima de 16 KiB, muitos blocos e fallback integral, sem perda de texto. Medir custos na etapa 08; não prometer timeout rígido. Registrar a cobertura real de gramáticas e revisar licenças da biblioteca MIT, gramáticas incorporadas e transitivas antes da distribuição.
+
+Entrega: TypeScript global 5.8.3 (`tsc --noEmit`, `tsc -p tsconfig.json`), 58/58 Node, 11/11 Python. Testes Node adicionais verificam configuração estática e contraste das seis cores sobre as quatro superfícies. Não houve teste visual da WebView nem execução do realce Rust; Cargo/rustfmt/módulos npm locais indisponíveis. Testes Rust novos, resolução, fmt, Clippy, build e homologação pendentes. Ambos os lockfiles originais preservados no patch.
+
+## Etapa 06.2 — Identificação visual de linguagens (V35)
+
+Aplicar após a 06.1; preservar Cargo.lock já resolvido localmente, sem cargo update. Se ainda não resolvido, seguir apenas a resolução autorizada da 06.1. Executar `bash scripts/validate.sh --fix-format --no-run` e `WEBKIT_DISABLE_DMABUF_RENDERER=1 npm run dev:local`. Rebuild release com `npm run desktop:build`; manter perfil gráfico existente.
+
+Abrir `src-tauri/examples/syntax-check.md`. Conferir rótulos Rust, TypeScript, JavaScript, C++, C#, Texto simples e Código, aliases em caixa alta e metadados extras não exibidos; testar linguagem declarada conhecida em bloco acima de 16 KiB ou linha acima de 2048 bytes, com texto preservado mesmo sem realce. Verificar quatro temas, largura mínima, rolagem horizontal, zoom, cópia exata, pesquisa sem contar rótulos, alternância de documentos, seleção, conteúdo inline e HTML com classes arbitrárias/compostas. Rótulos não garantem reconhecimento pelo Syntect.
+
+Entrega: TypeScript 5.8.3 check/emissão diretos; 61/61 Node e 11/11 Python; DOM simulado para o cabeçalho. Cargo/rustfmt e módulos npm locais indisponíveis; Rust, build e homologação gráfica pendentes. Base V33 + patch 06.1 aplicado em cópia, sem resolução local do Syntect; nenhum lockfile alterado.
+
+
+## Hotfix 06.2.1 — Botão Copiar (V36)
+
+Responsável confirmou os rótulos da 06.2 no Arch, mas relatou ausência de reação ao clicar em Copiar. A hipótese de supressão dos listeners no iframe scriptless ainda não foi reproduzida na WebView nativa. Aplicar sobre 06.2, fechar todas as instâncias, executar `npm run check`, `npm run build`, `npm test` e `bash scripts/validate.sh --no-run`. Testar com `WEBKIT_DISABLE_DMABUF_RENDERER=1 npm run dev:local`, depois `npm run desktop:build` e abrir o release com o perfil DMA-BUF já registrado. Não resolver lockfiles nem registrar novamente se os caminhos permanecerem iguais.
+
+- Abrir `src-tauri/examples/syntax-check.md` e `src-tauri/examples/copy-check.md`; clicar em vários blocos com e sem realce/rótulo. Conferir Copiado e colar em editor externo para verificar texto real, acentos, tabs e LF; se Falhou, confirmar seleção manual e Ctrl+C, registrar mensagem. Testar repetição e ativação por Tab/Enter/Espaço.
+- Rolar o leitor rapidamente, inclusive com o cursor sobre o botão, navegar por sumário, expandir details, redimensionar, mudar tema/zoom, abrir pesquisa e alternar/fechar documentos. Conferir que botões acompanham o cabeçalho, não cobrem outros trechos e nunca copiam outro bloco; rótulos/feedback não aparecem na pesquisa/cópia. Testar janelas estreitas, rolagem horizontal de blocos, modal Sobre e menu de contexto. Se um botão estiver parcialmente fora da área rolável, deve desaparecer até ficar integralmente visível.
+- TypeScript 5.8.3 global (checagem/emissão), 62 testes Node e 11 Python aprovados. Chromium isolado com clipboard simulado verificou clique/Enter no pai, texto exato com destaque, erro, rolagem, details e descarte. Sem build completo, clipboard real ou WebKitGTK nativo; não homologar o hotfix até testes do responsável. A resolução do Cargo.lock da 06.1 não foi fornecida e permanece fora do patch. Medir custo de geometria na etapa 08.
+
+## Etapa 06.3 — Alertas Markdown (V37)
+
+Responsável confirmou que a cópia voltou a funcionar no Arch. Aplicar após o hotfix 06.2.1, preservar Cargo.lock local já resolvido e package-lock.json. Executar `bash scripts/validate.sh --fix-format --no-run`, `WEBKIT_DISABLE_DMABUF_RENDERER=1 npm run dev:local` e `npm run desktop:build`. Manter o registro DMA-BUF existente.
+
+Abrir `src-tauri/examples/alerts-check.md`: conferir os cinco rótulos e cores em quatro temas; citações comuns, marcadores desconhecidos, inline e cercados; parágrafos, lista, link interno e código dentro de alerta. Conferir pesquisa (inclusive rótulos), zoom, seleção, cópia de código sem cabeçalho, alternância de documentos e janela estreita. Verificar remoção de scripts e classes de controles, ausência de rede não autorizada e preservação dos diálogos de links/imagens. A extensão segue o parser, não garante compatibilidade total de aninhamento com GitHub.
+
+Entrega: TypeScript 5.8.3 check/emissão diretos, 64 testes Node (incluindo contraste de cinco cores nas quatro superfícies) e 11 Python aprovados. Testes Rust novos e build completo pendentes por ausência de Cargo/rustfmt e módulos npm locais. Chromium isolado verificou CSS computado, símbolos, bordas e ausência de overflow horizontal a 360 px nos quatro temas, usando HTML representativo (não saída do Rust). Isso não equivale à homologação nativa. Base reconstruída V33 + 06.1/06.2/06.2.1; sem modificar lockfiles.
+
+## Etapa 06.4 — Tabelas, listas e HTML permitido (V38)
+
+Responsável confirmou os alertas após o patch corrigido 06.3. Aplicar 06.4 sobre esse estado, executar `bash scripts/validate.sh --no-run`, `WEBKIT_DISABLE_DMABUF_RENDERER=1 npm run dev:local` e `npm run desktop:build`. Não resolver dependências nem registrar novamente se o caminho e o perfil existentes permanecerem iguais.
+
+- Abrir `src-tauri/examples/rich-content-check.md`. Conferir tabela simples e larga, alinhamentos, legenda, cabeçalho, rodapé, células mescladas, texto e código inline. Rolar horizontalmente com mouse/trackpad e teclado após focar a região; nenhuma coluna deve sumir nem alargar a janela.
+- Verificar listas ordenadas a partir de 3, níveis aninhados, parágrafos e checklists textuais, que não devem permitir edição. Conferir citações, alertas, details abertos/recolhidos, listas de definição, kbd, abbr, sub/sup, small e figcaption. Artigo incorporado não deve receber o padding do leitor.
+- Testar quatro temas, zoom 80/100/160%, janela estreita e larga, seleção/cópia de texto, busca inclusive em details, alternância de documentos, sumário e cópia de código dentro do alerta. Verificar que estilos arbitrários, scripts e rede não autorizada continuam bloqueados.
+
+Entrega: base real V36 de 114 arquivos mais patch corrigido 06.3 aplicado em cópia; lockfile do Syntect presente e preservado. TypeScript 5.8.3 global, 67/67 Node, 11/11 Python. Chromium isolado com CSS real e HTML representativo em 24 combinações (4 temas, 360/900 px, zoom 80/100/160%) verificou rolagem local, ausência de overflow horizontal global, alinhamento, cabeçalho/rodapé, legenda, artigo interno, distinção de alertas, slot de cópia e details nativo. Não houve execução do renderizador Rust, clipboard real, build Tauri ou homologação WebKitGTK; Cargo/rustfmt e módulos npm locais indisponíveis.
+
+## Etapa 06.5 — Revisão de renderização (V39)
+
+Responsável confirmou 06.4 no Arch. Aplicar sobre 06.4; executar `bash scripts/validate.sh --fix-format --no-run` (inclui os novos testes Rust), depois `WEBKIT_DISABLE_DMABUF_RENDERER=1 npm run dev:local` e `npm run desktop:build`. Não resolver novamente os lockfiles; preservar registro DMA-BUF existente.
+
+- Abrir `src-tauri/examples/rendering-review.md`; conferir os cinco alertas, rótulo de linguagem, realce Rust e fallback. Pesquisar `café 🐈` e `let mensagem` dentro de código colorido e details; copiar código e verificar texto, espaços, indentação, Unicode e LF, sem rótulos ou destaques. Conferir limpeza da pesquisa e estado ao alternar documentos.
+- Conferir os quatro temas, sobretudo verde e links em células/cabeçalhos de tabelas, botão Copiar no Arkh Light e hover; testar zoom 80/100/160%, janela reduzida, rolagem local e navegação por sumário.
+- Confirmar que scripts não executam, classes de controle não criam botões, link javascript não navega e CSS arbitrário não é aplicado. Repetir fixtures de imagens locais/remotas com cancelamento e consentimento conforme as etapas anteriores; não abrir URLs apenas para verificar aparência. Validar menu nativo, ausência de Inspecionar, atalhos, seleção/cópia e abertura pelo Dolphin em release.
+- Entrega: base real V36 de 114 arquivos + 06.3 corrigido + 06.4 em cópia, 119 arquivos V38; lockfiles preservados. TypeScript 5.8.3 global, 70/70 Node, 11/11 Python; Chromium isolado (HTML representativo, clipboard simulado) em 16 combinações de tema/largura/zoom, verificando contraste real de texto verde/link sobre cabeçalho, tabela rolável, conversão de estilos, pesquisa entre spans, cópia exata, descarte e details restaurado. Sem Cargo/rustfmt, módulos npm locais, build completo, execução do renderer Rust ou WebKitGTK. Os dois novos testes Rust aguardam execução real. Não declarar conformidade WCAG integral, auditoria de segurança ou homologação multiplataforma. Revisar desempenho de regex/cópia, consumo de memória e segurança de recursos nas etapas 08/09.

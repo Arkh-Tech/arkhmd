@@ -1,7 +1,11 @@
 import { applyTheme } from './components/themes.js';
-import { openExternalLink, openNativeDialog, renderInitialDocument, readRenderedDocument, showDocument, type RenderedDocument } from './components/document.js';
-import { sectionCount } from './components/outline.js';
+import { openExternalLink, openNativeDialog, renderInitialDocument, showDocument, type RenderedDocument } from './components/document.js';
+import { createDocumentsPanel, requestSession, type SessionSnapshot } from './components/documents.js';
 import { watchExternalLinks } from './components/external-links.js';
+import { createSearch } from './components/search.js';
+import { createZoom } from './components/zoom.js';
+import { installCodeCopy } from './components/code-copy.js';
+import { createReadingViews, restoreDetails, restorePosition, type ReadingView } from './components/reading-state.js';
 
 const root = document.documentElement;
 const theme = document.querySelector<HTMLSelectElement>('#theme');
@@ -63,13 +67,22 @@ const aboutClose = document.querySelector<HTMLButtonElement>('#close-about')!;
 const aboutCloseIcon = document.querySelector<HTMLButtonElement>('#close-about-icon')!;
 const aboutSite = document.querySelector<HTMLButtonElement>('#about-site')!;
 let busy = false;
-let pendingNativeDocument: { name: string; rendered: unknown } | undefined;
+let pendingNativeDocument = false;
+let activeId: number | null = null;
+let activeOutline: HTMLElement | undefined;
 let pendingNativeError: string | undefined;
 let openingLink = false;
 let disposeLinks: (() => void) | undefined;
+let disposeCodeCopy: (() => void) | undefined;
 let previousFocus: HTMLElement | null = null;
 const modalBackground = Array.from(document.querySelectorAll<HTMLElement>('.toolbar, .workspace, .statusbar'));
 const modalControls = [aboutCloseIcon, aboutSite, aboutClose];
+const search = createSearch(() => aboutModal.hidden && !busy, () => outline?.refresh());
+const zoom = createZoom(() => aboutModal.hidden && !busy, () => outline?.refresh());
+const readingViews = createReadingViews();
+const documents = createDocumentsPanel(nav, count,
+  (id, heading, expand) => void changeSession('select_document', id, heading, expand),
+  id => void changeSession('close_document', id));
 
 function openAboutModal(): void {
   if (!aboutModal.hidden) return;
@@ -129,6 +142,7 @@ async function requestExternalLink(url: string, source: HTMLIFrameElement): Prom
 function setBusy(value: boolean): void {
   busy = value;
   openButton.disabled = value;
+  nav.inert = value;
   viewer.setAttribute('aria-busy', String(value));
   if (!value) drainNativeEvents();
 }
@@ -141,7 +155,7 @@ function showError(error: unknown): void {
   status.textContent = frame ? 'Falha na abertura · documento anterior preservado' : 'Falha no carregamento';
   if (!frame) {
     message.textContent = 'Não foi possível carregar o documento. Use Abrir para tentar outro arquivo.';
-    count.textContent = 'Sumário indisponível';
+    count.textContent = 'Documentos indisponíveis';
   }
 }
 
@@ -158,7 +172,7 @@ function bindReaderEvents(doc: Document): void {
   }
 }
 
-async function displayDocument([html, urls]: RenderedDocument, name: string, embedded: boolean): Promise<void> {
+async function displayDocument([html, urls]: RenderedDocument, name: string, embedded: boolean, saved: ReadingView | undefined): Promise<void> {
   const child = document.createElement('iframe');
   child.title = embedded ? 'Documento Markdown de exemplo' : 'Documento Markdown';
   child.className = 'document-frame';
@@ -166,7 +180,7 @@ async function displayDocument([html, urls]: RenderedDocument, name: string, emb
   child.setAttribute('referrerpolicy', 'no-referrer');
   child.hidden = true;
   child.src = 'viewer.html';
-  const nextNav = document.createElement('nav');
+  const nextNav = document.createElement('div');
   let nextOutline: ReturnType<typeof showDocument> | undefined;
   try {
     await new Promise<void>((resolve, reject) => {
@@ -180,21 +194,21 @@ async function displayDocument([html, urls]: RenderedDocument, name: string, emb
     nextOutline = showDocument(child, html, nextNav, root.dataset.theme ?? 'arkh-dark');
     if (!child.contentDocument) throw new Error('Área de leitura indisponível');
     bindReaderEvents(child.contentDocument);
+    if (saved) restoreDetails(child.contentDocument, saved);
   } catch (error) {
     nextOutline?.dispose();
     child.remove();
     throw error;
   }
   // Commit only after the new document and outline are ready.
+  readingViews.remember(activeId, frame?.contentDocument, search.snapshot());
   outline?.dispose();
+  disposeCodeCopy?.();
   disposeLinks?.();
   frame?.remove();
   frame = child;
   outline = nextOutline;
-  const entries = document.createDocumentFragment();
-  while (nextNav.firstChild) entries.append(nextNav.firstChild);
-  nav.replaceChildren(entries);
-  count.textContent = sectionCount(outline.count);
+  activeOutline = nextNav;
   nameLabel.textContent = embedded ? 'Boas-vindas' : name;
   nameLabel.title = name;
   metaLabel.textContent = embedded ? 'welcome.md · documento incorporado' : 'Arquivo local · UTF-8';
@@ -208,20 +222,62 @@ async function displayDocument([html, urls]: RenderedDocument, name: string, emb
     (url) => void requestExternalLink(url, child),
     () => { status.textContent = 'Navegação de links limitada · endereços disponíveis no documento'; },
   );
+  disposeCodeCopy = installCodeCopy(child, document,
+    () => frame === child && !busy && aboutModal.hidden);
+  zoom.attach(child);
+  search.attach(child.contentDocument!, saved?.search);
   status.textContent = 'Documento renderizado · UTF-8';
 }
 
-async function openNativeDocument(name: string, rendered: unknown): Promise<void> {
+async function applySession(snapshot: SessionSnapshot, expand?: boolean): Promise<void> {
+  const switched = !frame || activeId !== snapshot.active;
+  const saved = switched ? readingViews.get(snapshot.active) : undefined;
+  if (switched) {
+    await displayDocument(snapshot.rendered, snapshot.name, snapshot.active === null, saved);
+    activeId = snapshot.active;
+  }
+  documents.update(snapshot, activeOutline, expand);
+  readingViews.retain(snapshot.entries.map(([id]) => id));
+  if (saved && frame?.contentDocument) restorePosition(frame.contentDocument, saved);
+  clearError();
+  document.body.dataset.loadState = 'ready';
+  outline?.refresh();
+}
+
+async function syncNativeDocuments(): Promise<void> {
   if (busy) return;
   setBusy(true);
-  clearError();
-  status.textContent = 'Abrindo documento…';
   try {
-    await displayDocument(readRenderedDocument(rendered), name, false);
+    await applySession(await requestSession('list_documents'));
   } catch (error) {
     showError(error);
   } finally {
     setBusy(false);
+  }
+}
+
+async function changeSession(command: 'select_document' | 'close_document', id: number,
+  heading?: number, expand?: boolean): Promise<void> {
+  if (busy || openingLink || !aboutModal.hidden) return;
+  setBusy(true);
+  let focusId: number | null = activeId;
+  let focusHeading: number | undefined;
+  try {
+    const snapshot = await requestSession(command, id);
+    await applySession(snapshot, expand);
+    focusId = command === 'close_document' ? snapshot.active : id;
+    if (heading !== undefined && snapshot.active === id) {
+      documents.jump(heading);
+      focusHeading = heading;
+    }
+  } catch (error) {
+    showError(error);
+  } finally {
+    setBusy(false);
+    if (!busy) {
+      if (focusId === null) openButton.focus({ preventScroll: true });
+      else if (focusHeading === undefined || !documents.focusHeading(focusHeading)) documents.focusHeader(focusId);
+    }
   }
 }
 
@@ -233,9 +289,8 @@ bindReaderEvents(document);
 function drainNativeEvents(): void {
   if (busy) return;
   if (pendingNativeDocument) {
-    const detail = pendingNativeDocument;
-    pendingNativeDocument = undefined;
-    void openNativeDocument(detail.name, detail.rendered);
+    pendingNativeDocument = false;
+    void syncNativeDocuments();
     return;
   }
   if (pendingNativeError !== undefined) {
@@ -253,8 +308,8 @@ window.addEventListener('arkhmd-native-drop', (event) => {
     drainNativeEvents();
     return;
   }
-  if ('name' in detail && typeof detail.name === 'string' && 'rendered' in detail) {
-    pendingNativeDocument = { name: detail.name, rendered: detail.rendered };
+  if ('changed' in detail && detail.changed === true) {
+    pendingNativeDocument = true;
     drainNativeEvents();
   }
 });
@@ -263,9 +318,9 @@ async function loadInitialDocument(): Promise<void> {
   setBusy(true);
   let phase = 'Comunicação com o motor Markdown';
   try {
-    const [name, rendered, startupError] = await renderInitialDocument();
+    const [, , startupError] = await renderInitialDocument();
     phase = 'Área de leitura';
-    await displayDocument(rendered, name ?? 'welcome.md', name === null);
+    await applySession(await requestSession('list_documents'));
     if (startupError) {
       showError(startupError);
       status.textContent = 'Falha na abertura inicial · boas-vindas';

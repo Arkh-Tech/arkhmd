@@ -17,8 +17,9 @@
     <div class="brand"><img src="assets/arkhmd.svg" alt="" width="36" height="36"><div><strong>ArkhMD</strong><small>ARKH-TECH</small></div></div>
     <div class="separator" aria-hidden="true"></div>
     <div class="toolbar-actions" role="group" aria-label="Documento">
-      <button id="toggle-sidebar" type="button" aria-label="Alternar sumário" aria-controls="sidebar" aria-expanded="true" title="Alternar sumário"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span>Sumário</span></button>
-      <button id="open-document" type="button" aria-label="Abrir arquivo Markdown" aria-keyshortcuts="Control+O Meta+O" disabled title="Abrir Markdown (Ctrl+O)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5h7l2 2h8v12H3zM3 10h18"/></svg><span>Abrir</span></button>
+      <button id="toggle-sidebar" type="button" aria-label="Alternar documentos" aria-controls="sidebar" aria-expanded="true" title="Alternar documentos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span>Documentos</span></button>
+      <button id="open-document" type="button" aria-label="Abrir arquivo Markdown" aria-keyshortcuts="Control+O Meta+O" disabled title="Abrir Markdown (Ctrl+O / Cmd+O)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5h7l2 2h8v12H3zM3 10h18"/></svg><span>Abrir</span></button>
+      <button id="open-search" type="button" aria-label="Pesquisar no documento" aria-keyshortcuts="Control+F Meta+F" aria-controls="search-panel" aria-expanded="false" disabled title="Pesquisar (Ctrl+F / Cmd+F)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Pesquisar</span></button>
     </div>
     <div class="spacer"></div>
     <button id="open-about" class="info-button" type="button" aria-label="Informações do ArkhMD" title="Informações do ArkhMD">
@@ -26,10 +27,10 @@
     </button>
   </header>
   <div class="workspace">
-    <aside id="sidebar" class="sidebar" aria-label="Navegação do documento">
-      <div class="sidebar-heading"><span class="side-label">SUMÁRIO</span><button id="close-sidebar" class="icon-button" type="button" aria-label="Fechar sumário" title="Fechar sumário"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button></div>
-      <p id="toc-count" class="toc-count">Preparando seções…</p>
-      <nav id="toc" aria-label="Sumário do documento"></nav>
+    <aside id="sidebar" class="sidebar" aria-label="Documentos abertos">
+      <div class="sidebar-heading"><span class="side-label">DOCUMENTOS</span><button id="close-sidebar" class="icon-button" type="button" aria-label="Fechar painel de documentos" title="Fechar painel de documentos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button></div>
+      <p id="toc-count" class="toc-count" role="status" aria-live="polite">Preparando documentos…</p>
+      <nav id="toc" aria-label="Lista de documentos e sumários"></nav>
       <div class="sidebar-footer">ARKHMD <span>· Visualizador Markdown</span></div>
     </aside>
     <main id="viewer" aria-label="Visualizador Markdown">
@@ -37,6 +38,15 @@
         <div class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></svg><div><strong id="document-name" dir="auto">Boas-vindas</strong><small id="document-meta">welcome.md · documento incorporado</small></div></div>
         <span class="read-only"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg><span>Somente leitura</span></span>
       </div>
+      <section id="search-panel" class="search-panel" role="search" aria-label="Pesquisar no documento" hidden>
+        <input id="search-query" type="search" autocomplete="off" spellcheck="false" maxlength="256" placeholder="Pesquisar no documento…" aria-label="Texto a pesquisar">
+        <span id="search-count" role="status" aria-live="polite">Digite para pesquisar</span>
+        <div class="search-actions">
+          <button id="search-prev" type="button" class="icon-button" aria-label="Resultado anterior" title="Anterior (Shift+Enter)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
+          <button id="search-next" type="button" class="icon-button" aria-label="Próximo resultado" title="Próximo (Enter)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <button id="close-search" type="button" class="icon-button" aria-label="Fechar pesquisa" title="Fechar (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        </div>
+      </section>
       <div id="document-error" class="document-error" role="alert" hidden></div>
       <div id="reading-surface" class="reading-surface">
         <article id="loading" class="document" aria-live="polite">
@@ -51,6 +61,11 @@
     <span class="status-state"><span class="dot"></span> <span id="document-status" role="status">Preparando Markdown</span></span>
     <div class="status-right-group">
       <span class="status-right">Markdown <span class="status-sep">·</span> ArkhMD 0.1.0</span>
+      <div class="status-zoom-group" role="group" aria-label="Tamanho do texto">
+        <button id="zoom-out" class="icon-button" type="button" aria-label="Reduzir texto" aria-keyshortcuts="Control+- Meta+-" title="Reduzir texto (Ctrl+- / Cmd+-)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+        <button id="zoom-reset" type="button" aria-label="Restaurar tamanho do texto (100%)" aria-keyshortcuts="Control+0 Meta+0" title="Restaurar texto (Ctrl+0 / Cmd+0)" disabled><span id="zoom-value" role="status" aria-live="polite">100%</span></button>
+        <button id="zoom-in" class="icon-button" type="button" aria-label="Aumentar texto" aria-keyshortcuts="Control+= Meta+=" title="Aumentar texto (Ctrl++ ou Ctrl+= / Cmd++ ou Cmd+=)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12m-6-6v12"/></svg></button>
+      </div>
       <div class="status-theme-group">
         <label class="status-theme-label" for="theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><span>Tema</span></label>
         <select id="theme" aria-label="Tema visual"><optgroup label="Arkh"><option value="arkh-dark">Arkh Dark</option><option value="arkh-light">Arkh Light</option></optgroup><optgroup label="Charm"><option value="charm-dark">Charm Dark</option><option value="charm-light">Charm Light</option></optgroup></select>

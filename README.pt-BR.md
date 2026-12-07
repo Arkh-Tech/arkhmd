@@ -4,7 +4,59 @@
 
 Visualizador desktop de Markdown da Arkh-Tech. Somente leitura por definição, com suporte a elementos selecionados de HTML incorporado e sanitizado. Sem conta, banco de dados, servidor externo ou edição.
 
-**0.1.0 — Etapa 04.3.2c (sem release; Windows/macOS pendentes).** Visualizador Markdown nativo, somente leitura UTF-8 até 2 MiB, leitor sanitizado sem scripts, quatro temas, sumário e confirmação de links externos. Imagens raster locais e remotas HTTPS exigem autorizações separadas por abertura. Abertura por argumento e registro Linux opcional; sem IPC genérico de rede/disco. SVG e CSS arbitrário permanecem indisponíveis.
+**0.1.0 — Etapa 06.5 (sem release; Windows/macOS pendentes).** Visualizador Markdown nativo, somente leitura UTF-8 até 2 MiB, leitor sanitizado sem scripts, quatro temas, sumário e confirmação de links externos. Imagens raster locais e remotas HTTPS exigem autorizações separadas por abertura. Abertura por argumento e registro Linux opcional; sem IPC genérico de rede/disco. SVG e CSS arbitrário permanecem indisponíveis.
+
+## Atualizando para a Etapa 06.5
+
+O responsável confirmou a etapa 06.4 no Arch Linux. A revisão melhora o contraste do texto verde nas superfícies claras do leitor, incluindo links, marcadores, títulos de detalhes e botões Copiar no Arkh Light. A fixture integrada `src-tauri/examples/rendering-review.md` reúne renderização, pesquisa, cópia, tabelas, alertas, details e marcação bloqueada. Isolamento e lógica de execução preservados; consultar `docs/VALIDATION.md` para homologação. Auditoria integral de segurança e desempenho ainda pendente.
+
+## Atualizando para a Etapa 06.4
+
+Tabelas possuem cabeçalhos, rodapés e legendas mais definidos, com rolagem horizontal local para conteúdo largo. Listas aninhadas e checklists somente leitura preservam texto e numeração. Citações comuns, detalhes expansíveis, listas de definição e teclas recebem apresentação integrada aos temas. Sem novas permissões de HTML, dependências, IPC ou alterações nos lockfiles. O responsável confirmou os alertas após o patch corrigido 06.3; veja `src-tauri/examples/rich-content-check.md` e `docs/VALIDATION.md` para os testes visuais.
+
+## Atualizando para a Etapa 06.3
+
+Os cinco alertas Markdown no padrão GitHub (NOTE, TIP, IMPORTANT, WARNING e CAUTION) são reconhecidos pelo parser Rust existente e estilizados localmente nos quatro temas. Use `> [!NOTE]` em uma linha própria, seguido de Markdown em citação. Citações comuns e código literal permanecem preservados. Alertas são conteúdo do documento, não avisos confiáveis do aplicativo; aninhamento segue o parser. Sem nova dependência ou permissão. O responsável confirmou o hotfix de cópia; consultar `src-tauri/examples/alerts-check.md` e `docs/VALIDATION.md` para homologação nativa.
+
+## Atualizando para o Hotfix 06.2.1
+
+Os botões Copiar recebem gestos no pai confiável, alinhados ao cabeçalho dos blocos. O leitor continua sem scripts; seleção normal e cópia manual permanecem inalteradas. O responsável confirmou o funcionamento da cópia no Arch Linux; checklist completo de alinhamento permanece pendente. Recompilar frontend/aplicativo e manter o perfil gráfico Linux existente. Sem dependências ou lockfiles novos.
+
+## Atualizando para a Etapa 06.2
+
+O nome da linguagem declarada aparece ao lado de Copiar, inclusive quando o realce usa fallback de texto simples. Aliases comuns são normalizados em Rust; declaração ausente ou fora da lista exibe Código, e texto simples explícito exibe Texto simples. Sem detecção automática ou garantia de gramática. Rótulos não fazem parte da cópia ou da pesquisa. Nenhuma nova dependência ou alteração dos lockfiles.
+
+## Atualizando para a Etapa 06.1
+
+Blocos cercados com linguagem reconhecida recebem realce offline em Rust (Syntect 5.3.0); toda saída permanece sanitizada. Paletas nos quatro temas, controles de cópia/pesquisa/zoom preservados e fallback de texto simples para linguagens desconhecidas ou limites de processamento. Sem novo IPC ou scripts no leitor. Rótulos de linguagem são fornecidos pela 06.2. Resolver a dependência Cargo autorizada uma vez com `cargo check --manifest-path src-tauri/Cargo.toml --all-targets --features custom-protocol`, revisar lockfile e árvore de features, depois executar validação travada. Build e homologação nativa do realce pendentes; consultar `docs/VALIDATION.md` e `src-tauri/examples/syntax-check.md`.
+
+## Atualizando para a Etapa 05.5
+
+A janela principal desativa explicitamente o inspetor da WebView, inclusive em debug. O menu de contexto nativo não é bloqueado, preservando seleção e cópia conforme a plataforma. Ao navegar para um tópico de outro documento, o foco retorna ao tópico escolhido; o contador de documentos e as indicações de atalhos de zoom melhoram a acessibilidade. O responsável confirmou 05.3c, 05.3c.1 e 05.4 no Arch Linux. Recompile com `npm run desktop:build` para aplicar a configuração; consulte `docs/VALIDATION.md` para testes nativos. Preserve o perfil gráfico Linux selecionado e os dois lockfiles.
+
+## Atualizando para a Etapa 05.4
+
+Use Copiar acima de um bloco de código para copiar seu texto renderizado, preservando indentação e quebras de linha. A seleção normal e Ctrl/Cmd+C continuam sendo o comportamento nativo da WebView. O feedback reflete o resultado da API de clipboard; se indisponível, selecione o código manualmente. O leitor sem scripts e as permissões permanecem inalterados. Validação nativa da área de transferência pendente; veja `docs/VALIDATION.md`.
+
+## Atualizando para a Etapa 05.3c
+
+Alterne entre documentos abertos para restaurar a posição de leitura e o termo, visibilidade e ocorrência selecionada da pesquisa individual. A restauração não rola até o resultado automaticamente; a navegação explícita por tópico tem precedência. A seção ativa é recalculada pela posição de leitura. A rolagem é aproximada após mudança de largura/zoom ou carregamento tardio de imagens; tema e zoom continuam globais na sessão. Fechar um documento descarta seu estado visual; nada é persistido. Sem nova dependência ou IPC. Homologação nativa pendente; consulte `docs/VALIDATION.md`.
+
+## Atualizando para a Etapa 05.3b (histórico)
+
+Abra arquivos Markdown normalmente: eles aparecem em ordem de abertura na sidebar Documentos. Selecione o nome para alternar o leitor e expandir/recolher seu sumário, use a seta para alternar um sumário já conhecido sem trocar o leitor e selecione um tópico para navegar. A opção Fechar documento no menu de três pontos remove somente o snapshot em memória; fechar o ativo seleciona o próximo ou anterior e fechar o último retorna às boas-vindas. Nomes iguais recebem sufixos com IDs da sessão. Notificações de abertura nativa atualizam um snapshot autoritativo Rust por três comandos específicos (`list_documents`, `select_document`, `close_document`); nenhum caminho, dependência nova ou alteração de lockfiles. Restauração da rolagem e estado de busca por documento ficam na 05.3c. Homologação nativa pendente; consulte `docs/VALIDATION.md`.
+
+## Atualizando para a Etapa 05.3a (histórico)
+
+A sessão Rust mantém snapshots dos documentos nativos em ordem de abertura, identificados pelo caminho canônico. Temporariamente, use Abrir (Ctrl/Cmd+O), arraste ou o fluxo existente de instância única para selecionar um arquivo aberto anteriormente; isso reutiliza o snapshot, sem reler o conteúdo ou carregar imagens novamente. O leitor continua exibindo um documento; o painel expansível e os controles de fechamento ficam para 05.3b, e a restauração da rolagem por documento para 05.3c. Limites defensivos provisórios: 64 documentos e 64 MiB de payload lógico armazenado (não memória medida do processo). Reinicie para limpar a sessão neste incremento. Sem novas dependências, permissões ou alterações de lockfiles. Homologação nativa pendente; veja `docs/VALIDATION.md`.
+
+## Atualizando para a Etapa 05.2
+
+Use os botões menos/mais na barra inferior ou Ctrl/Cmd+- e Ctrl/Cmd++ (também =); clique no percentual ou pressione Ctrl/Cmd+0 para restaurar 100%. A escala de texto varia de 80% a 160% e é mantida durante a sessão. Apenas a tipografia do leitor muda; a posição de rolagem após reflow é aproximada. Sem novas dependências ou permissões. O hotfix 05.2.2 migra os atalhos de zoom para o menu nativo Exibir, sem depender do foco no DOM do leitor. O responsável confirmou os atalhos nativos no Arch Linux; demais plataformas permanecem pendentes. Veja `docs/VALIDATION.md`.
+
+## Atualizando para a Etapa 05.1
+
+Use Pesquisar (Ctrl+F / Cmd+F), digite um termo literal, navegue com Enter / Shift+Enter ou as setas e alterne a barra pelo botão Pesquisar ou atalho. Escape e o botão Fechar também fecham a barra. Rust pesquisa blocos do texto renderizado sem distinguir maiúsculas/minúsculas (preserva acentos; sem regex ou normalização Unicode completa), com até 1.000 resultados exibidos. O frontend confiável destaca texto no leitor sem scripts; o comando de busca não lê arquivos nem acessa a rede. Preserve os dois lockfiles, execute `bash scripts/validate.sh --fix-format --no-run` e `npm run desktop:build`. Homologação nativa pendente; veja `docs/VALIDATION.md`.
 
 ## Atualizando para a Etapa 04.3.2c
 
@@ -17,6 +69,10 @@ Aplique sobre a exportação validada após 04.3.2a.1. Preserve os dois lockfile
 ## Atualizando para a Etapa 04.3.2a (histórico)
 
 Aplique após 04.3.1b. Plugin oficial Single Instance autorizado, fixado em 2.5.4 e somente Rust. Execute `npm run build` e `cargo check --manifest-path src-tauri/Cargo.toml --all-targets --features custom-protocol` uma vez para resolver a nova entrada do Cargo.lock e dependências transitivas necessárias. Revise o diff, preserve package-lock.json e execute `bash scripts/validate.sh --fix-format --no-run`. Recompile com `npm run desktop:build` e teste abertura repetida pelo Dolphin, caminhos relativos de outro diretório, arquivos inválidos, foco/minimização, ícone na barra de título e gerenciador de tarefas e consentimentos nativos. `enableGTKAppId` corresponde à entrada desktop existente; preserve caminhos do binário e ícone registrados. Debug e release compartilham identificador; feche a outra versão antes de testar. Linux exige D-Bus de sessão para o transporte de instância única. Pedidos durante leitura nativa podem ser recusados; tente novamente após concluir. Homologação nativa e integração Windows/macOS pendentes.
+
+## Compatibilidade gráfica Linux (05.3c.1)
+
+No Linux, feche completamente o ArkhMD antes de trocar de perfil. Use `python3 scripts/linux_graphics.py --graphics-mode dmabuf` para iniciar o release local, ou `python3 scripts/register-linux.py --wayland-compat --graphics-mode dmabuf --update-graphics-mode` para atualizar registros locais reconhecidos (incluindo o alias KDE). Atualize o cache KDE com `kbuildsycoca6`. O perfil opcional `compositing` é uma alternativa; `system` retorna ao ambiente herdado original. Este hotfix não exige recompilação. Veja `docs/LINUX-GRAPHICS.md` para homologação e reversão. Esses contornos não corrigem a causa raiz no WebKitGTK.
 
 ## Compatibilidade do ícone no KDE (04.3.2a.1)
 

@@ -5,6 +5,10 @@ fn main() {
             "render_document",
             "open_document_dialog",
             "open_external_link",
+            "search_document",
+            "list_documents",
+            "select_document",
+            "close_document",
         ]),
     ))
     .expect("failed to build ArkhMD");

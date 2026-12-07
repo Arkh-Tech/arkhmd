@@ -4,7 +4,59 @@
 
 A desktop Markdown viewer by Arkh-Tech. Read-only by design, with support for selected embedded, sanitized HTML. No account, database, backend server, or editing features.
 
-**0.1.0 — Stage 04.3.2c (unreleased; Windows/macOS validation pending).** Native Markdown viewer, read-only UTF-8 up to 2 MiB, scriptless sanitized reader, four themes, outline and confirmed external links. Local and remote HTTPS raster images require separate one-time consent. Process argument opening and optional Linux registration; no generic network/filesystem IPC. SVG and arbitrary CSS remain unsupported.
+**0.1.0 — Stage 06.5 (unreleased; Windows/macOS validation pending).** Native Markdown viewer, read-only UTF-8 up to 2 MiB, scriptless sanitized reader, four themes, outline and confirmed external links. Local and remote HTTPS raster images require separate one-time consent. Process argument opening and optional Linux registration; no generic network/filesystem IPC. SVG and arbitrary CSS remain unsupported.
+
+## Updating to Stage 06.5
+
+The owner confirmed 06.4 on Arch Linux. The review improves green text contrast on light reader surfaces, including Arkh Light links, list markers, disclosure labels and Copy buttons. The combined fixture `src-tauri/examples/rendering-review.md` covers rendering, search, copy, tables, alerts, details and blocked markup. Security boundary and runtime logic remain unchanged; see `docs/VALIDATION.md` for qualification. A full security/performance audit is still pending.
+
+## Updating to Stage 06.4
+
+Tables have clearer headers, footers and captions, with local horizontal scrolling for wide content. Nested lists and read-only task markers retain native text and numbering. Ordinary quotations, disclosures, definition lists and keyboard labels receive theme-aware presentation. No new HTML allowances, dependencies, IPC or lockfile changes. The owner confirmed alerts after the corrected 06.3 patch; see `src-tauri/examples/rich-content-check.md` and `docs/VALIDATION.md` for the new visual checks.
+
+## Updating to Stage 06.3
+
+Five GitHub-style alerts (NOTE, TIP, IMPORTANT, WARNING and CAUTION) are rendered by the existing Rust parser and styled locally for all themes. Use `> [!NOTE]` on its own line followed by quoted Markdown. Regular quotations and literal code retain their existing meaning. Alert styles are document content, not trusted application warnings; nested behavior follows the parser. No new dependency or permission. The owner confirmed the copy hotfix; see `src-tauri/examples/alerts-check.md` and `docs/VALIDATION.md` for native qualification.
+
+## Updating to Hotfix 06.2.1
+
+Copy buttons now receive gestures in the trusted parent while staying aligned with their code headers. The reader remains scriptless; normal selection and manual copying are unchanged. The owner confirmed copy functionality on Arch Linux; the complete alignment checklist remains pending. Rebuild the frontend/application and keep the existing Linux graphics profile. No dependency or lockfile change.
+
+## Updating to Stage 06.2
+
+Declared language names appear next to Copy, including when syntax coloring falls back to plain code. Common aliases are normalized in Rust; unknown or absent declarations show Código (Code), and explicit plain-text declarations show Texto simples (Plain text). No automatic detection or guarantee of grammar support. Labels are not part of copied or searchable code. No new dependencies or lockfile changes.
+
+## Updating to Stage 06.1
+
+Fenced code with a recognized language is colored offline by Rust (Syntect 5.3.0); all output remains sanitized. Four theme palettes, unchanged copy/search/zoom controls, plain-text fallback for unrecognized languages or processing limits. No new IPC or scripts in the reader. Language labels are now provided by 06.2. Resolve the authorized Cargo dependency once with `cargo check --manifest-path src-tauri/Cargo.toml --all-targets --features custom-protocol`, review the lockfile and feature tree, then run the locked validation. Native build and syntax qualification remain pending; see `docs/VALIDATION.md` and `src-tauri/examples/syntax-check.md`.
+
+## Updating to Stage 05.5
+
+The main window explicitly disables the WebView inspector, including debug builds. The native context menu is not blocked, so normal selection and copy remain available according to the platform. Keyboard focus returns to the selected outline entry when jumping across documents; document count and zoom shortcut labels improve accessibility. The owner confirmed 05.3c, 05.3c.1 and 05.4 on Arch Linux. Rebuild with `npm run desktop:build` to apply the configuration; see `docs/VALIDATION.md` for native checks. Keep the selected Linux graphics profile and both lockfiles.
+
+## Updating to Stage 05.4
+
+Use Copy above a code block to copy its rendered plain text, preserving indentation and line breaks. Normal selection and Ctrl/Cmd+C remain the WebView’s native behavior. Copy feedback reflects the clipboard API result; if unavailable, select the code manually. The scriptless reader and permissions are unchanged. Native clipboard validation is pending; see `docs/VALIDATION.md`.
+
+## Updating to Stage 05.3c
+
+Switch between open documents to restore their reading position and individual search term, visibility and selected match. Restored search results do not automatically scroll; explicit heading navigation takes precedence. The active section is recalculated from the reader position. Scroll is approximate after width/zoom changes or late image layout; zoom and theme remain session-wide. Closing a document discards its presentation state; nothing is persisted. No new dependencies or IPC. Native verification pending; see `docs/VALIDATION.md`.
+
+## Updating to Stage 05.3b (historical)
+
+Open Markdown files normally; they appear in opening order in the Documents sidebar. Select a filename to switch readers and expand/collapse its outline, use the chevron to toggle a known outline without changing the active reader, and select a heading to navigate. The three-dot action Close document removes the in-memory snapshot only; closing the active entry selects its next neighbor or previous entry, and closing the last one returns to welcome. Identical display names get session ID suffixes. Native opening notifications refresh an authoritative Rust snapshot via three narrow commands (`list_documents`, `select_document`, `close_document`); no path, new dependency or lockfile change. Scroll restoration and per-document search state remain Stage 05.3c. Native verification pending; see `docs/VALIDATION.md`.
+
+## Updating to Stage 05.3a (historical)
+
+The Rust session keeps native document snapshots in opening order and identifies them by canonical path. Temporarily, use Open (Ctrl/Cmd+O), drag and drop or the existing single-instance flow to select a file opened earlier; this reuses its snapshot, without re-reading its content or loading images again. The reader still shows only one document; the expandable document panel and Close controls are planned for 05.3b, and per-document scroll restoration for 05.3c. Provisional safety ceilings: 64 documents and 64 MiB of logical stored payload (not measured process memory). Restart to clear the session in this increment. No new dependencies, permissions or lockfile changes. Native verification pending; see `docs/VALIDATION.md`.
+
+## Updating to Stage 05.2
+
+Use the status bar minus/plus buttons or Ctrl/Cmd+- and Ctrl/Cmd++ (also =); click the percentage or press Ctrl/Cmd+0 to reset to 100%. The text scale ranges from 80% to 160% and stays selected during the session. Only reader typography changes; scroll position is approximate after reflow. No new dependencies or permissions. Hotfix 05.2.2 moves zoom shortcuts to the native View menu so they do not depend on reader DOM focus. The owner confirmed native zoom shortcuts on Arch Linux; other platforms remain pending. See `docs/VALIDATION.md`.
+
+## Updating to Stage 05.1
+
+Use Find (Ctrl+F / Cmd+F), type a literal query, navigate with Enter / Shift+Enter or the arrows, and toggle the bar with Find (button or shortcut). Escape and the close button also close it. Rust matches rendered text blocks ignoring case (accent-sensitive; no regex or full Unicode normalization), with up to 1,000 displayed matches. The trusted parent highlights text in the scriptless reader; the search command cannot read files or access the network. Keep both lockfiles, run `bash scripts/validate.sh --fix-format --no-run`, then `npm run desktop:build`. Native qualification is pending; see `docs/VALIDATION.md`.
 
 ## Updating to Stage 04.3.2c
 
@@ -17,6 +69,10 @@ Apply to the validated export after 04.3.2a.1. Keep both lockfiles; there are no
 ## Updating to Stage 04.3.2a (historical)
 
 Apply after 04.3.1b. The approved Rust-only Single Instance plugin is pinned to 2.5.4. Run `npm run build`, then `cargo check --manifest-path src-tauri/Cargo.toml --all-targets --features custom-protocol` once to resolve the new Cargo.lock entry and any required transitive dependencies. Review the diff, keep package-lock.json unchanged, then run `bash scripts/validate.sh --fix-format --no-run`. Rebuild with `npm run desktop:build` and test repeated launch from Dolphin, relative paths from a different directory, invalid files, focus/minimization, the icon in the title bar and task manager, and native consent. `enableGTKAppId` matches the existing desktop entry; keep the registered binary and icon paths. Debug and release share the identifier; close the other version before testing. Linux requires a session D-Bus for single-instance transport. Requests during a native read can be rejected; retry after completion. Native verification and Windows/macOS platform integration remain pending.
+
+## Linux graphics compatibility (05.3c.1)
+
+On Linux, close all ArkhMD windows before switching profiles. Use `python3 scripts/linux_graphics.py --graphics-mode dmabuf` for a local release launch, or `python3 scripts/register-linux.py --wayland-compat --graphics-mode dmabuf --update-graphics-mode` to update recognized local desktop entries (including the KDE alias). Refresh the KDE cache with `kbuildsycoca6`. The optional `compositing` profile is an alternative; `system` restores the original inherited environment. No rebuild is needed for this hotfix. See `docs/LINUX-GRAPHICS.md` for qualification and rollback. These workarounds do not fix the underlying WebKitGTK issue.
 
 ## KDE window icon compatibility (04.3.2a.1)
 
